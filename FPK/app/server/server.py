@@ -50,6 +50,9 @@ DEFAULT_CFG = {
     "cdp_port": CDP_PORT,
     "autostart": False,
     "current": None,
+    "audio_card": "",
+    "audio_profile": "",
+    "audio_sink": "",
 }
 
 
@@ -278,6 +281,50 @@ def api_input(payload):
         return {"ok": False, "error": str(e)}
 
 
+def api_audio(payload=None):
+    """List or change audio output through the privileged helper."""
+    if not payload:
+        r = sudo("audio-list")
+        if not r.get("ok"):
+            return r
+        try:
+            info = json.loads(r.get("out") or "{}")
+        except Exception:
+            return {"ok": False, "error": "audio-list response invalid"}
+        if not info.get("ok"):
+            return info
+        cfg = load_cfg()
+        info["selected"] = {"card": cfg.get("audio_card", ""),
+                            "profile": cfg.get("audio_profile", ""),
+                            "sink": cfg.get("audio_sink", "")}
+        info["ok"] = True
+        return info
+
+    action = payload.get("action")
+    if action == "profile":
+        args = [payload.get("card", ""), payload.get("profile", "")]
+    elif action == "sink":
+        args = [payload.get("sink", "")]
+    elif action == "volume":
+        args = [payload.get("sink", ""), str(payload.get("volume", ""))]
+    elif action == "mute":
+        args = [payload.get("sink", ""), "1" if payload.get("mute") else "0"]
+    else:
+        return {"ok": False, "error": "unknown audio action"}
+    if not all(args):
+        return {"ok": False, "error": "missing parameter"}
+    r = sudo("audio-" + action, *args)
+    if not r.get("ok"):
+        return r
+    cfg = load_cfg()
+    if action == "profile":
+        cfg["audio_card"], cfg["audio_profile"] = args[0], args[1]
+    elif action == "sink":
+        cfg["audio_sink"] = args[0]
+    save_cfg(cfg)
+    return {"ok": True}
+
+
 def stream_capture_loop():
     """Push screencast frames while a preview client is connected."""
     global STREAM_FRAME, STREAM_GEN
@@ -419,6 +466,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, q = self._path()
         try:
+            if path == "/api/audio":
+                return self._send(200, api_audio())
             if path == "/api/stream":
                 return self._stream()
             if path == "/api/status":
@@ -467,6 +516,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, sudo("display-off"))
             if path == "/api/input":
                 return self._send(200, api_input(payload))
+            if path == "/api/audio":
+                return self._send(200, api_audio(payload))
             if path == "/api/install-deps":
                 return self._send(200, sudo("install-deps"))
             return self._send(404, {"ok": False, "error": "unknown api"})

@@ -8,6 +8,7 @@ launch/stop native fullscreen programs.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,95 @@ def run(cmd, check=True, capture=False):
 def need_root():
     if os.geteuid() != 0:
         raise SystemExit("this helper must run as root")
+
+
+def _load_cfg():
+    for cfg_path in (os.path.join(ETC, "config.json"),
+                     os.path.join(VAR, "config.json")):
+        if os.path.exists(cfg_path):
+            try:
+                return json.load(open(cfg_path, encoding="utf-8")) or {}
+            except Exception:
+                pass
+    return {}
+
+
+def _pactl(args, check=True):
+    env = dict(os.environ)
+    env["XDG_RUNTIME_DIR"] = "/run/user/0"
+    p = subprocess.run(["/usr/bin/pactl"] + list(args), env=env,
+                       capture_output=True, text=True, timeout=15)
+    if check and p.returncode != 0:
+        raise SystemExit("pactl failed: " + (p.stderr or p.stdout or "").strip())
+    return p
+
+
+def _audio_cards():
+    p = _pactl(["list", "cards"])
+    cards = []
+    cur = None
+    section = ""
+    for line in (p.stdout or "").splitlines():
+        s = line.strip()
+        if line.startswith("Card #"):
+            cur = {"id": line.split("#", 1)[1].strip(), "name": "",
+                   "description": "", "profiles": [], "active": ""}
+            cards.append(cur)
+            section = ""
+            continue
+        if cur is None:
+            continue
+        if line.startswith("\tName: "):
+            cur["name"] = line.split(":", 1)[1].strip()
+        elif s.startswith("device.description"):
+            cur["description"] = s.split("=", 1)[1].strip().strip('"')
+        elif line.startswith("\tProfiles:"):
+            section = "profiles"
+        elif line.startswith("\tActive Profile:"):
+            cur["active"] = line.split(":", 1)[1].strip()
+            section = ""
+        elif line.startswith("\tPorts:"):
+            section = ""
+        elif section == "profiles" and line.startswith("\t\t") and ":" in s:
+            name, rest = s.split(":", 1)
+            cur["profiles"].append({
+                "name": name.strip(),
+                "desc": rest.split(" (sinks:")[0].strip(),
+                "available": "available: yes" in rest,
+            })
+    return cards
+
+
+def _audio_sinks():
+    p = _pactl(["list", "sinks"])
+    sinks = []
+    cur = None
+    for line in (p.stdout or "").splitlines():
+        if line.startswith("Sink #"):
+            cur = {"id": line.split("#", 1)[1].strip(), "name": "",
+                   "desc": "", "mute": False, "volume": 0}
+            sinks.append(cur)
+        elif cur is None:
+            continue
+        elif line.startswith("\tName: "):
+            cur["name"] = line.split(":", 1)[1].strip()
+        elif line.startswith("\tDescription: "):
+            cur["desc"] = line.split(":", 1)[1].strip()
+        elif line.startswith("\tMute: "):
+            cur["mute"] = "yes" in line
+        elif line.startswith("\tVolume: "):
+            m = re.search(r"(\d+)%", line)
+            if m:
+                cur["volume"] = int(m.group(1))
+    return sinks
+
+
+def _default_sink():
+    p = _pactl(["info"])
+    for line in (p.stdout or "").splitlines():
+        if line.startswith("Default Sink: "):
+            return line.split(":", 1)[1].strip()
+    return ""
 
 
 def action_install_deps():
@@ -130,6 +220,10 @@ def action_write_unit():
 
 def action_display_on():
     need_root()
+    try:
+        action_audio_apply()
+    except Exception:
+        pass
     run(["systemctl", "start", "through-desktop.service"])
     print("display on")
 
@@ -162,6 +256,84 @@ def action_kodi_off():
     print("kodi off")
 
 
+def action_audio_list():
+    need_root()
+    try:
+        data = {"ok": True, "cards": _audio_cards(),
+                "sinks": _audio_sinks(), "default_sink": _default_sink()}
+    except (SystemExit, Exception) as e:
+        data = {"ok": False, "error": str(e)}
+    print(json.dumps(data, ensure_ascii=False))
+
+
+def action_audio_apply():
+    need_root()
+    cfg = _load_cfg()
+    if cfg.get("audio_card") and cfg.get("audio_profile"):
+        try:
+            _pactl(["set-card-profile", cfg["audio_card"], cfg["audio_profile"]])
+        except SystemExit:
+            pass
+    if cfg.get("audio_sink"):
+        try:
+            _pactl(["set-default-sink", cfg["audio_sink"]])
+        except SystemExit:
+            pass
+    print("audio applied")
+
+
+def _check_sink(sink):
+    for s in _audio_sinks():
+        if sink in (s["name"], s["id"]):
+            return s["name"]
+    raise SystemExit("sink not found: %s" % sink)
+
+
+def action_audio_profile():
+    need_root()
+    if len(sys.argv) < 4:
+        raise SystemExit("usage: privhelper.py audio-profile <card> <profile>")
+    card, profile = sys.argv[2], sys.argv[3]
+    found = next((c for c in _audio_cards() if card in (c["name"], c["id"])), None)
+    if not found:
+        raise SystemExit("card not found: %s" % card)
+    if profile not in [p["name"] for p in found["profiles"]]:
+        raise SystemExit("profile not allowed: %s" % profile)
+    _pactl(["set-card-profile", found["name"], profile])
+    print("profile set")
+
+
+def action_audio_sink():
+    need_root()
+    if len(sys.argv) < 3:
+        raise SystemExit("usage: privhelper.py audio-sink <sink>")
+    _pactl(["set-default-sink", _check_sink(sys.argv[2])])
+    print("sink set")
+
+
+def action_audio_volume():
+    need_root()
+    if len(sys.argv) < 4:
+        raise SystemExit("usage: privhelper.py audio-volume <sink> <0-150>")
+    try:
+        vol = int(sys.argv[3])
+    except ValueError:
+        raise SystemExit("volume must be a number")
+    if vol < 0 or vol > 150:
+        raise SystemExit("volume out of range")
+    _pactl(["set-sink-volume", _check_sink(sys.argv[2]), "%d%%" % vol])
+    print("volume set")
+
+
+def action_audio_mute():
+    need_root()
+    if len(sys.argv) < 4:
+        raise SystemExit("usage: privhelper.py audio-mute <sink> <0|1>")
+    _pactl(["set-sink-mute", _check_sink(sys.argv[2]),
+            "1" if sys.argv[3] == "1" else "0"])
+    print("mute set")
+
+
 ACTIONS = {
     "install-deps": action_install_deps,
     "write-unit": action_write_unit,
@@ -170,6 +342,12 @@ ACTIONS = {
     "status": action_status,
     "kodi-on": action_kodi_on,
     "kodi-off": action_kodi_off,
+    "audio-list": action_audio_list,
+    "audio-apply": action_audio_apply,
+    "audio-profile": action_audio_profile,
+    "audio-sink": action_audio_sink,
+    "audio-volume": action_audio_volume,
+    "audio-mute": action_audio_mute,
 }
 
 

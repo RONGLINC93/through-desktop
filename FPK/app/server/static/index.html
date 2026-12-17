@@ -74,6 +74,26 @@
       <span class="hint" style="margin:0">接显示器的显卡节点（本机 card1 = Intel 核显，HDMI 已连接）</span>
     </div>
   </div>
+
+  <div class="card">
+    <h2>声音输出</h2>
+    <div class="row">
+      <label style="width:240px">声卡输出配置 <select id="audioProfile"></select></label>
+      <label style="width:240px">默认输出 <select id="audioSink"></select></label>
+      <button id="btnAudioRefresh" class="ghost">刷新设备</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label style="width:auto;flex:1;color:var(--mut)">音量
+        <input id="audioVolume" type="range" min="0" max="100" style="width:auto;flex:1;margin:0 8px">
+        <span id="audioVolText" style="color:var(--fg)">-</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;color:var(--mut);width:auto">
+        <input type="checkbox" id="audioMute" style="width:auto"> 静音
+      </label>
+    </div>
+    <div class="hint" id="audioHint">选择 HDMI 或模拟输出后立即生效，并随大屏启动自动恢复。显示「未检测到」的档案表示系统当前未发现对应接口，接好线后点「刷新设备」。</div>
+    <div class="msg" id="msg3"></div>
+  </div>
 </div>
 
 <script>
