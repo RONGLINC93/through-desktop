@@ -304,6 +304,24 @@ def cdp_capture(port=9222, prefer_program=True, quality=72):
         ws.close()
 
 
+def cdp_capture_frame(port=9222, quality=60):
+    """Base64 JPEG of the captured target without the layout-metrics round trip."""
+    target, _ = pick_target(port)
+    if not target:
+        raise WsError("no page target to capture")
+    ws = WS(target["webSocketDebuggerUrl"], timeout=8).connect()
+    try:
+        r = ws.command("Page.captureScreenshot",
+                       {"format": "jpeg", "quality": quality,
+                        "optimizeForSpeed": True}, timeout=8)
+        data = (r.get("result") or {}).get("data")
+        if not data:
+            raise WsError("capture returned no data")
+        return data
+    finally:
+        ws.close()
+
+
 KEY_VK = {
     "Backspace": 8, "Tab": 9, "Enter": 13, "Shift": 16, "Control": 17,
     "Alt": 18, "Escape": 27, " ": 32, "PageUp": 33, "PageDown": 34,

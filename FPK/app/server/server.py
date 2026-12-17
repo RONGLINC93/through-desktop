@@ -6,6 +6,7 @@ Listens on the fnOS gateway Unix socket (no TCP port of its own).
 The on-screen menu runs inside a chromium kiosk driven by weston DRM; this
 service talks to chromium over the DevTools Protocol to switch what is shown.
 """
+import base64
 import json
 import mimetypes
 import os
@@ -31,6 +32,13 @@ CFG_PATH = os.path.join(ETC, "config.json")
 CDP_PORT = 9222
 MENU_URL = "http://127.0.0.1:8899/menu"
 MAX_BODY = 4 * 1024 * 1024
+
+# MJPEG live stream: one capture loop feeds every preview client.
+STREAM_FPS = 8
+STREAM_FRAME = None
+STREAM_GEN = 0
+STREAM_CLIENTS = 0
+STREAM_COND = threading.Condition()
 
 # Fresh installs start with an empty list; the user adds programs in the UI.
 DEFAULT_PROGRAMS = []
@@ -270,6 +278,60 @@ def api_input(payload):
         return {"ok": False, "error": str(e)}
 
 
+def stream_capture_loop():
+    """Push screencast frames while a preview client is connected."""
+    global STREAM_FRAME, STREAM_GEN
+    ws = None
+    url = None
+    check_at = 0.0
+    while True:
+        if STREAM_CLIENTS <= 0:
+            if ws:
+                ws.close()
+                ws = None
+                url = None
+            time.sleep(0.4)
+            continue
+        try:
+            now = time.time()
+            if ws is None or now >= check_at:
+                cfg = load_cfg()
+                target, _ = wsclient.pick_target(cfg.get("cdp_port", CDP_PORT))
+                check_at = now + 2
+                current = target.get("url") if target else None
+                if not current:
+                    time.sleep(0.5)
+                    continue
+                if current != url:
+                    if ws:
+                        ws.close()
+                    ws = wsclient.WS(target["webSocketDebuggerUrl"], timeout=2).connect()
+                    ws.command("Page.startScreencast",
+                               {"format": "jpeg", "quality": 60, "everyNthFrame": 1},
+                               timeout=3)
+                    url = current
+            msg = ws.recv()
+            if msg.get("method") == "Page.screencastFrame":
+                p = msg.get("params") or {}
+                data = p.get("data")
+                if data:
+                    with STREAM_COND:
+                        STREAM_FRAME = base64.b64decode(data)
+                        STREAM_GEN += 1
+                        STREAM_COND.notify_all()
+                if p.get("sessionId"):
+                    ws.command("Page.screencastFrameAck",
+                               {"sessionId": p["sessionId"]}, msg_id=2, timeout=1)
+                time.sleep(1.0 / STREAM_FPS)
+        except Exception as e:
+            log("stream capture failed: %s" % e)
+            if ws:
+                ws.close()
+                ws = None
+            url = None
+            time.sleep(0.5)
+
+
 # ---------------------------------------------------------------- HTTP
 class Handler(BaseHTTPRequestHandler):
     server_version = "ThroughDesktop/1.0"
@@ -303,6 +365,39 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             pass
 
+    def _stream(self):
+        global STREAM_CLIENTS
+        self.send_response(200)
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        with STREAM_COND:
+            STREAM_CLIENTS += 1
+        last_gen = -1
+        try:
+            while True:
+                with STREAM_COND:
+                    STREAM_COND.wait_for(
+                        lambda: STREAM_GEN != last_gen or STREAM_CLIENTS <= 0, timeout=10)
+                    gen, frame = STREAM_GEN, STREAM_FRAME
+                if STREAM_CLIENTS <= 0:
+                    break
+                if frame and gen != last_gen:
+                    chunk = (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                             + str(len(frame)).encode("ascii") + b"\r\n\r\n"
+                             + frame + b"\r\n")
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+                    last_gen = gen
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+        finally:
+            with STREAM_COND:
+                STREAM_CLIENTS = max(0, STREAM_CLIENTS - 1)
+                STREAM_COND.notify_all()
+            self.close_connection = True
+
     def _static(self, path):
         rel = path.lstrip("/")
         if rel in ("", "/"):
@@ -324,6 +419,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, q = self._path()
         try:
+            if path == "/api/stream":
+                return self._stream()
             if path == "/api/status":
                 return self._send(200, api_status())
             if path == "/api/screenshot":
@@ -417,6 +514,7 @@ def main():
     except Exception:
         pass
     log("listening on %s (version %s)" % (sock, _version()))
+    threading.Thread(target=stream_capture_loop, daemon=True).start()
 
     # The kiosk chromium loads http://127.0.0.1:8899/menu and calls /api/*
     # on that origin. Bind loopback-only so it is not exposed on the LAN.
