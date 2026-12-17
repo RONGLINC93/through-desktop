@@ -71,7 +71,7 @@
         <button id="btnDisplay" class="ghost">打开大屏</button>
         <button id="btnCloseDisplay" class="ghost">关闭大屏</button>
       </div>
-      <div class="hint">画面每 2 秒自动刷新。有程序窗口时显示程序，否则显示桌面。点右侧图标可启动/关闭程序，操作会实时作用到大屏显示器。</div>
+      <div class="hint">画面每 2 秒自动刷新。点击画面即可远程点击大屏；点一下画面后还可用键盘输入。有程序窗口时操作该窗口，否则操作桌面。</div>
       <div class="msg" id="msg"></div>
     </div>
   </div>
@@ -88,7 +88,7 @@
 const $ = id => document.getElementById(id);
 // 经 fnOS 网关访问时页面在 /app/through-desktop 下，API 需带同样前缀。
 const BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
-let progs=[], windows=[];
+let progs=[], windows=[], shotVw=0, shotVh=0;
 
 function toast(s){ $('msg').textContent=s; if(s)setTimeout(()=>{if($('msg').textContent===s)$('msg').textContent=''},3500) }
 async function api(path, body){
@@ -150,12 +150,38 @@ async function refreshShot(){
     const r=await api('/api/screenshot');
     if(!r.ok){ toast('画面获取失败: '+(r.error||'')); return }
     const img=$('screen');
+    shotVw=r.vw||0; shotVh=r.vh||0;
     img.src='data:image/jpeg;base64,'+r.image;
     img.style.display='block'; $('ph').style.display='none';
     $('caption').textContent=r.program?('程序窗口 · '+shortUrl(r.url)):'桌面';
   }catch(e){ toast('画面刷新失败: '+e.message) }
 }
 function shortUrl(u){ try{ const x=new URL(u); return x.hostname+':'+(x.port||80)+(x.pathname==='/'?'':x.pathname) }catch(e){ return u||'程序' } }
+
+function pointOf(e){
+  const img=$('screen'), r=img.getBoundingClientRect();
+  const iw=img.naturalWidth, ih=img.naturalHeight;
+  const scale=Math.min(r.width/iw, r.height/ih);
+  const left=r.left+(r.width-iw*scale)/2, top=r.top+(r.height-ih*scale)/2;
+  const kx=shotVw&&iw?shotVw/iw:1, ky=shotVh&&ih?shotVh/ih:1;
+  return {x:Math.round((e.clientX-left)/scale*kx), y:Math.round((e.clientY-top)/scale*ky)};
+}
+async function sendInput(p){
+  try{ const r=await api('/api/input',p); if(!r.ok) toast('远程输入失败: '+(r.error||'')) }
+  catch(e){ toast('远程输入失败: '+e.message) }
+}
+$('screen').addEventListener('click',e=>{
+  e.preventDefault(); $('screen').focus();
+  const p=pointOf(e); sendInput({type:'click',x:p.x,y:p.y});
+});
+$('screen').addEventListener('keydown',e=>{
+  const special=['Enter','Escape','Backspace','Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown',
+                 'Home','End','PageUp','PageDown','Delete',' '];
+  if(special.includes(e.key)||(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)){
+    e.preventDefault();
+    sendInput({type:'key',key:e.key,code:e.code,text:e.key.length===1?e.key:''});
+  }
+});
 
 async function launch(p){
   toast('正在大屏打开「'+p.name+'」…');
