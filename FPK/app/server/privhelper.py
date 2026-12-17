@@ -83,8 +83,8 @@ def _audio_cards():
             section = ""
         elif line.startswith("\tPorts:"):
             section = ""
-        elif section == "profiles" and line.startswith("\t\t") and ":" in s:
-            name, rest = s.split(":", 1)
+        elif section == "profiles" and line.startswith("\t\t") and ": " in s:
+            name, rest = s.split(": ", 1)
             cur["profiles"].append({
                 "name": name.strip(),
                 "desc": rest.split(" (sinks:")[0].strip(),

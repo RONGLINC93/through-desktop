@@ -9,6 +9,7 @@ service talks to chromium over the DevTools Protocol to switch what is shown.
 import base64
 import json
 import mimetypes
+import re
 import os
 import socketserver
 import subprocess
@@ -325,6 +326,46 @@ def api_audio(payload=None):
     return {"ok": True}
 
 
+GPU_NAMES = {
+    "0x8086:0x5912": "Intel HD Graphics 630",
+    "0x10de:0x1380": "NVIDIA GeForce GTX 750 Ti",
+    "0x10de:0x0fbc": "NVIDIA GM107 HDMI Audio",
+}
+
+
+def api_drm():
+    """List DRM cards with connector status from sysfs."""
+    try:
+        names = os.listdir("/sys/class/drm")
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    cards = []
+    for name in sorted(names):
+        if not re.fullmatch(r"card\d+", name):
+            continue
+        base = "/sys/class/drm/%s/device" % name
+        label = name
+        try:
+            vendor = open(base + "/vendor").read().strip()
+            device = open(base + "/device").read().strip()
+            label = GPU_NAMES.get(vendor + ":" + device,
+                                  "%s / %s" % (vendor, device))
+        except Exception:
+            pass
+        ports = []
+        for port in sorted(names):
+            if not port.startswith(name + "-"):
+                continue
+            try:
+                status = open("/sys/class/drm/%s/status" % port).read().strip()
+            except Exception:
+                continue
+            ports.append({"name": port[len(name) + 1:], "status": status})
+        cards.append({"name": name, "label": label, "ports": ports,
+                      "connected": any(p["status"] == "connected" for p in ports)})
+    return {"ok": True, "cards": cards}
+
+
 def stream_capture_loop():
     """Push screencast frames while a preview client is connected."""
     global STREAM_FRAME, STREAM_GEN
@@ -468,6 +509,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/audio":
                 return self._send(200, api_audio())
+            if path == "/api/drm":
+                return self._send(200, api_drm())
             if path == "/api/stream":
                 return self._stream()
             if path == "/api/status":

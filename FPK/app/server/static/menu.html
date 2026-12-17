@@ -86,6 +86,9 @@
   .tb-tray{position:absolute;right:14px;top:0;height:100%;display:flex;align-items:center;gap:10px}
   .tray-icons{display:flex;align-items:center;gap:8px}
   .tray-icons svg{width:16px;height:16px;fill:#e8eef8}
+  .tray-btn{width:28px;height:28px;border:0;background:none;padding:4px;border-radius:6px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center}
+  .tray-btn:hover{background:rgba(255,255,255,.12)}
   .tray-icons .ime{font-size:12px;color:#e8eef8;line-height:1}
   .tb-clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
   .tb-clock .t{font-size:12px}
@@ -101,6 +104,24 @@
   .win{width:21px;height:21px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;transform:rotate(-3deg)}
   .win i{background:#4cc2ff;border-radius:1px}
   .win i:nth-child(2){background:#3b82f6}.win i:nth-child(3){background:#2563eb}.win i:nth-child(4){background:#60a5fa}
+
+  /* --- Sound output panel --- */
+  .sound-panel{position:fixed;z-index:6;right:14px;bottom:56px;width:330px;max-height:70vh;overflow:auto;
+    background:var(--glass);border:1px solid var(--stroke);border-radius:12px;padding:14px;
+    box-shadow:0 18px 50px rgba(0,0,0,.55);
+    -webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4)}
+  .sound-panel.hidden{display:none}
+  .sound-panel h3{font-size:13px;margin:0 0 10px;font-weight:600}
+  .sound-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;
+    font-size:12px;user-select:none}
+  .sound-row:hover{background:rgba(255,255,255,.06)}
+  .sound-row.sel{background:rgba(59,130,246,.18)}
+  .sound-row .mark{width:9px;height:9px;border-radius:50%;border:1px solid var(--mut);flex:none}
+  .sound-row.sel .mark{background:var(--acc);border-color:var(--acc)}
+  .sound-panel input[type=range]{width:100%;accent-color:var(--acc)}
+  .sound-panel label{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:8px;margin-top:12px}
+  .sound-panel label input[type=checkbox]{width:auto}
+  .sound-panel .hint2{font-size:11px;color:var(--mut);opacity:.8;margin-top:8px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -144,6 +165,7 @@
   <div class="userbar">
     <div class="user"><div class="avatar">主</div><span>直通桌面</span></div>
     <div class="pw">
+      <button id="btnSoundMenu" title="声音输出">🔊</button>
       <button id="btnHome" title="关闭程序窗口 · 返回桌面">⌂</button>
       <button id="btnPower" title="关闭大屏">⏻</button>
     </div>
@@ -155,11 +177,21 @@
   <div class="tb-tray">
     <div class="tray-icons">
       <svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0L12 18z"/></svg>
-      <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7z"/></svg>
+      <button class="tray-btn" id="btnSound" title="声音输出">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7z"/></svg>
+      </button>
       <span class="ime">中</span>
     </div>
     <div class="tb-clock"><div class="t" id="tbtime">--:--</div><div class="d" id="tbdate">----</div></div>
   </div>
+</div>
+
+<div class="sound-panel hidden" id="soundPanel">
+  <h3>声音输出</h3>
+  <div id="soundSinks"></div>
+  <label>音量 <input type="range" id="soundVolume" min="0" max="100"><span id="soundVolText">-</span></label>
+  <label><input type="checkbox" id="soundMute"> 静音</label>
+  <div class="hint2" id="soundHint">切换后立即生效，并随大屏启动自动恢复。</div>
 </div>
 
 <script>
@@ -178,7 +210,8 @@ function iconFor(p){
 }
 
 const $=id=>document.getElementById(id);
-let progs=[], sel=0, open=false, cards=[], running=[];
+const BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
+let progs=[], sel=0, open=false, cards=[], running=[], soundInfo=null;
 
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function tick(){
@@ -238,7 +271,7 @@ function select(i){
 }
 async function api(path,body){
   const o=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
-  const r=await fetch(path,o); return r.json();
+  const r=await fetch(BASE+path,o); return r.json();
 }
 async function load(){
   try{const s=await api('/api/status');progs=s.programs||[];running=s.windows||[];render()}
@@ -262,14 +295,57 @@ async function closeAll(){
 function setOpen(v){
   open=v;
   $('start').classList.toggle('hidden',!open);
-  $('desktop').classList.toggle('hidden',open);
   const sb=$('tbcenter').querySelector('.tb-btn'); if(sb)sb.classList.toggle('active',open);
   if(open)setTimeout(()=>select(sel),30);
 }
 function toggleStart(){setOpen(!open)}
 
+function currentSink(){ return (soundInfo&&soundInfo.selected&&soundInfo.selected.sink) || (soundInfo&&soundInfo.default_sink) || '' }
+async function loadAudio(){
+  try{
+    const a=await api('/api/audio');
+    if(!a.ok){ $('soundHint').textContent='音频设备读取失败：'+(a.error||''); return }
+    soundInfo=a;
+    const box=$('soundSinks'); box.innerHTML='';
+    const cur=currentSink();
+    (a.sinks||[]).forEach(s=>{
+      const row=document.createElement('div');
+      row.className='sound-row'+(s.name===cur?' sel':'');
+      row.innerHTML='<span class="mark"></span><span>'+esc(s.desc||s.name)+'</span>';
+      row.onclick=async()=>{
+        const r=await api('/api/audio',{action:'sink',sink:s.name});
+        if(r.ok){ box.querySelectorAll('.sound-row').forEach(x=>x.classList.remove('sel')); row.classList.add('sel') }
+        else $('soundHint').textContent='切换失败：'+(r.error||'');
+      };
+      box.appendChild(row);
+    });
+    if(!(a.sinks||[]).length) box.innerHTML='<div class="hint2">没有可用输出设备</div>';
+    const s=(a.sinks||[]).find(x=>x.name===cur)||(a.sinks||[])[0];
+    if(s){ $('soundVolume').value=s.volume; $('soundVolText').textContent=s.volume+'%'; $('soundMute').checked=s.mute }
+  }catch(e){ $('soundHint').textContent='音频读取失败：'+e.message }
+}
+function openSound(){ $('soundPanel').classList.remove('hidden'); loadAudio() }
+function closeSound(){ $('soundPanel').classList.add('hidden') }
+$('btnSound').onclick=e=>{ e.stopPropagation(); $('soundPanel').classList.contains('hidden')?openSound():closeSound() };
+$('btnSoundMenu').onclick=e=>{ e.stopPropagation(); setOpen(false); openSound() };
+$('soundVolume').oninput=e=>{ $('soundVolText').textContent=e.target.value+'%' };
+$('soundVolume').onchange=async e=>{ await api('/api/audio',{action:'volume',sink:currentSink(),volume:+e.target.value}) };
+$('soundMute').onchange=async e=>{ await api('/api/audio',{action:'mute',sink:currentSink(),mute:e.target.checked}) };
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#soundPanel') && !e.target.closest('#btnSound') && !e.target.closest('#btnSoundMenu')) closeSound();
+});
+
 document.addEventListener('keydown',e=>{
   const k=e.key;
+  if(!$('soundPanel').classList.contains('hidden')){
+    if(k==='Escape'||k==='Backspace'){ closeSound(); e.preventDefault() }
+    else if(k==='ArrowLeft'||k==='ArrowRight'){
+      const el=$('soundVolume'), step=k==='ArrowRight'?5:-5;
+      el.value=Math.max(0,Math.min(100,+el.value+step));
+      el.oninput({target:el}); el.onchange({target:el}); e.preventDefault();
+    }
+    return;
+  }
   // Remote "back" keys close program windows and return to the desktop.
   if(!open){
     if(['Escape','Backspace','GoBack'].includes(k) && running.length){closeAll();e.preventDefault();return}
