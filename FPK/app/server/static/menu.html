@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>直通桌面</title>
+<style>
+  :root{
+    --fg:#f3f4f6; --mut:#a9b1c0; --acc:#3b82f6;
+    --glass:rgba(28,30,36,.82); --stroke:rgba(255,255,255,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;color:var(--fg);
+    font-family:"Segoe UI Variable","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif}
+
+  /* --- Windows 11 style wallpaper --- */
+  .wall{position:fixed;inset:0;z-index:0;
+    background:
+      radial-gradient(120% 100% at 80% 110%,#2f7bec 0%,rgba(47,123,236,0) 60%),
+      radial-gradient(95% 80% at 8% -15%,#1a54b8 0%,rgba(26,84,184,0) 62%),
+      linear-gradient(135deg,#0c2350 0%,#123a80 45%,#081732 100%);
+  }
+  .wall svg{position:absolute;inset:0;width:100%;height:100%;opacity:1;filter:blur(1px)}
+
+  /* --- desktop: Windows-style shortcuts + subtle remote hint --- */
+  .desktop{position:fixed;inset:0;z-index:1;transition:opacity .25s}
+  .dicons{position:absolute;left:16px;top:16px;display:flex;flex-direction:column;gap:4px}
+  .dicon{width:88px;padding:10px 4px 8px;border-radius:6px;display:flex;flex-direction:column;
+    align-items:center;gap:7px;cursor:pointer;user-select:none;color:#fff;
+    text-shadow:0 1px 3px rgba(0,0,0,.8)}
+  .dicon:hover{background:rgba(255,255,255,.10)}
+  .dicon:focus-visible{outline:1px solid #fff;outline-offset:-2px}
+  .dicon .ic{width:46px;height:46px;display:flex;align-items:center;justify-content:center}
+  .dicon .ic svg{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .dicon .lb{font-size:12px;line-height:1.25;text-align:center;max-width:84px}
+  .dhint{position:absolute;left:20px;bottom:62px;font-size:12px;color:#dbe6f5;
+    opacity:.42;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .desktop.hidden{opacity:0;pointer-events:none}
+
+  /* --- Start menu panel --- */
+  .start{position:fixed;z-index:3;left:50%;bottom:76px;transform:translateX(-50%);
+    width:min(900px,94vw);max-height:calc(100vh - 110px);overflow:hidden;
+    background:var(--glass);border:1px solid var(--stroke);border-radius:14px;
+    box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);
+    -webkit-backdrop-filter:blur(40px) saturate(1.4);backdrop-filter:blur(40px) saturate(1.4);
+    transition:opacity .2s,transform .2s}
+  .start.hidden{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(20px)}
+
+  .search{margin:18px 20px 8px;height:42px;display:flex;align-items:center;gap:10px;
+    padding:0 14px;border-radius:21px;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.10)}
+  .search svg{width:16px;height:16px;fill:none;stroke:#cbd5e1;stroke-width:2}
+  .search input{flex:1;background:none;border:0;outline:0;color:var(--fg);font-size:14px}
+  .search input::placeholder{color:#8b94a5}
+
+  .sec{margin:14px 22px 8px;font-size:13px;font-weight:600;color:#e6eaf1}
+  .pinned{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 8px;
+    padding:6px 18px 14px;max-height:460px;overflow:auto;justify-items:center}
+  .app{display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px 4px 9px;
+    border-radius:12px;cursor:pointer;user-select:none;border:2px solid transparent;transition:.12s;min-width:104px}
+  .app .ic{width:66px;height:66px;border-radius:16px;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+  .app .ic svg{width:36px;height:36px;fill:#fff}
+  .app .nm{font-size:13px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+  .app:hover{background:rgba(255,255,255,.06)}
+  .app.sel{background:rgba(59,130,246,.18);border-color:var(--acc)}
+  .app.sel .ic{transform:scale(1.06)}
+  .empty{grid-column:1/-1;color:var(--mut);text-align:center;padding:40px 0;font-size:14px}
+
+  .userbar{margin-top:6px;border-top:1px solid var(--stroke);padding:12px 20px;
+    display:flex;align-items:center;justify-content:space-between}
+  .user{display:flex;align-items:center;gap:10px;font-size:13px}
+  .avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#2563eb,#60a5fa);font-size:14px}
+  .pw{display:flex;gap:6px}
+  .pw button{width:38px;height:34px;border-radius:8px;border:1px solid var(--stroke);
+    background:rgba(255,255,255,.06);color:var(--fg);cursor:pointer;font-size:15px}
+  .pw button:hover{background:rgba(255,255,255,.13)}
+
+  /* --- Taskbar --- */
+  .taskbar{position:fixed;z-index:4;left:0;right:0;bottom:0;height:48px;
+    background:rgba(24,26,30,.78);border-top:1px solid rgba(255,255,255,.10);
+    -webkit-backdrop-filter:blur(32px) saturate(1.4);backdrop-filter:blur(32px) saturate(1.4)}
+  .tb-center{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:2px}
+  .tb-tray{position:absolute;right:14px;top:0;height:100%;display:flex;align-items:center;gap:10px}
+  .tray-icons{display:flex;align-items:center;gap:8px}
+  .tray-icons svg{width:16px;height:16px;fill:#e8eef8}
+  .tray-icons .ime{font-size:12px;color:#e8eef8;line-height:1}
+  .tb-clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+  .tb-clock .t{font-size:12px}
+  .tb-clock .d{font-size:11px;color:var(--mut)}
+  .tb-btn,.tb-search{width:42px;height:42px;border-radius:7px;border:0;background:none;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;position:relative;transition:.12s;color:var(--fg)}
+  .tb-btn:hover,.tb-search:hover{background:rgba(255,255,255,.10)}
+  .tb-search svg{width:19px;height:19px;fill:none;stroke:#e8eef8;stroke-width:2}
+  .tb-btn .ic{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+  .tb-btn .ic svg{width:22px;height:22px;fill:#fff}
+  .tb-btn.active::after{content:"";position:absolute;bottom:2px;width:14px;height:2px;border-radius:2px;background:#7db3ff}
+  .tb-btn .rundot{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80}
+  .win{width:21px;height:21px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;transform:rotate(-3deg)}
+  .win i{background:#4cc2ff;border-radius:1px}
+  .win i:nth-child(2){background:#3b82f6}.win i:nth-child(3){background:#2563eb}.win i:nth-child(4){background:#60a5fa}
+</style>
+</head>
+<body>
+<div class="wall">
+  <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="g1"><stop offset="0" stop-color="#5ab4ff" stop-opacity=".75"/><stop offset="1" stop-color="#5ab4ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="g2"><stop offset="0" stop-color="#8b6cff" stop-opacity=".5"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="rg" x1="0" y1="1" x2="1" y0="0"><stop stop-color="#3b82f6" stop-opacity=".55"/><stop offset="1" stop-color="#60a5fa" stop-opacity="0"/></linearGradient>
+      <filter id="b"><feGaussianBlur stdDeviation="60"/></filter>
+    </defs>
+    <g filter="url(#b)">
+      <ellipse cx="1350" cy="800" rx="620" ry="480" fill="url(#g1)"/>
+      <ellipse cx="560" cy="220" rx="520" ry="420" fill="url(#g2)"/>
+      <path d="M700 1120 C 940 620, 1200 720, 1560 100" stroke="url(#g1)" stroke-width="180" fill="none"/>
+    </g>
+  </svg>
+</div>
+
+<div class="desktop" id="desktop">
+  <div class="dicons">
+    <div class="dicon" data-open="1">
+      <div class="ic"><svg viewBox="0 0 48 48"><rect x="5" y="7" width="38" height="26" rx="3" fill="#9dc4f2" stroke="#e8f2ff" stroke-width="2"/><rect x="8" y="10" width="32" height="19" rx="1" fill="#174a96"/><path d="M2 35h44l-3 5H5z" fill="#bad3f1" stroke="#e8f2ff" stroke-width="1"/><circle cx="24" cy="35" r="1.6" fill="#6ee7a0"/></svg></div>
+      <div class="lb">此电脑</div>
+    </div>
+    <div class="dicon" data-open="1">
+      <div class="ic"><svg viewBox="0 0 48 48"><path d="M5 13a3 3 0 0 1 3-3h11l4 5h17a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#ffc44d" stroke="#ffe4a3" stroke-width="2"/><path d="M5 20h38v17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#ffa726"/></svg></div>
+      <div class="lb">应用</div>
+    </div>
+  </div>
+  <div class="dhint">按 开始 键 或 方向键 打开应用菜单 · 程序在新窗口打开 · Esc 返回桌面</div>
+</div>
+
+<div class="start" id="start">
+  <div class="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="searchInput" placeholder="搜索应用" autocomplete="off">
+  </div>
+  <div class="sec">已固定</div>
+  <div class="pinned" id="pinned"></div>
+  <div class="userbar">
+    <div class="user"><div class="avatar">主</div><span>直通桌面</span></div>
+    <div class="pw">
+      <button id="btnHome" title="关闭程序窗口 · 返回桌面">⌂</button>
+      <button id="btnPower" title="关闭大屏">⏻</button>
+    </div>
+  </div>
+</div>
+
+<div class="taskbar">
+  <div class="tb-center" id="tbcenter"></div>
+  <div class="tb-tray">
+    <div class="tray-icons">
+      <svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0L12 18z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7z"/></svg>
+      <span class="ime">中</span>
+    </div>
+    <div class="tb-clock"><div class="t" id="tbtime">--:--</div><div class="d" id="tbdate">----</div></div>
+  </div>
+</div>
+
+<script>
+const G = {
+  game:'<svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 5 5v1a4 4 0 0 1-7 2.6L14 15h-4l-1 1.6A4 4 0 0 1 2 14v-1a5 5 0 0 1 5-5Zm-.5 3a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm10.8 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8ZM7 10.2v2.6M5.7 11.5h2.6" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm6 3.5v7l6-3.5-6-3.5Z"/></svg>',
+  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3C9 6.2 9 17.8 12 21"/></svg>',
+  app:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>'
+};
+function iconFor(p){
+  const s=(p.id+' '+p.name+' '+p.target).toLowerCase();
+  if(/ra2|red.?alert|红警|game|游戏|战/.test(s)) return {g:G.game,bg:'linear-gradient(135deg,#7c3aed,#a855f7)'};
+  if(/kodi|影音|video|movie|播放|视频|影视/.test(s)) return {g:G.play,bg:'linear-gradient(135deg,#e11d48,#f59e0b)'};
+  if(p.type==='web') return {g:G.globe,bg:'linear-gradient(135deg,#0369a1,#0ea5e9)'};
+  return {g:G.app,bg:'linear-gradient(135deg,#1e40af,#3b82f6)'};
+}
+
+const $=id=>document.getElementById(id);
+let progs=[], sel=0, open=false, cards=[], running=[];
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function tick(){
+  const d=new Date();
+  const hh=d.getHours().toString().padStart(2,'0'), mm=d.getMinutes().toString().padStart(2,'0');
+  $('tbtime').textContent=hh+':'+mm;
+  $('tbdate').textContent=(d.getMonth()+1)+'/'+d.getDate();
+}
+setInterval(tick,1000);tick();
+
+function visibleProgs(){
+  const q=($('searchInput').value||'').trim().toLowerCase();
+  return progs.filter(p=>p.enabled!==false && (!q || p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q)));
+}
+function render(){
+  const list=visibleProgs();
+  const pin=$('pinned'); pin.innerHTML=''; cards=[];
+  if(!list.length){
+    const q=($('searchInput').value||'').trim();
+    pin.innerHTML='<div class="empty">'+(q?'没有匹配的应用':'还没有添加程序<br><span style="font-size:12px;opacity:.7">请在手机或电脑上打开「直通桌面」应用，在“程序列表”里添加</span>')+'</div>';
+  }
+  list.forEach((p,i)=>{
+    const ic=iconFor(p);
+    const el=document.createElement('div');
+    el.className='app'+(i===sel?' sel':'');
+    el.innerHTML='<div class="ic" style="background:'+ic.bg+'">'+ic.g+'</div><div class="nm">'+esc(p.name)+'</div>';
+    el.onclick=()=>{sel=i;launch()};
+    el.onmouseenter=()=>select(i);
+    pin.appendChild(el); cards.push(el);
+  });
+  const tb=$('tbcenter'); tb.innerHTML='';
+  const sb=document.createElement('button');
+  sb.className='tb-btn'+(open?' active':''); sb.title='开始';
+  sb.innerHTML='<div class="win"><i></i><i></i><i></i><i></i></div>';
+  sb.onclick=toggleStart; tb.appendChild(sb);
+  const se=document.createElement('button');
+  se.className='tb-search'; se.title='搜索应用';
+  se.innerHTML='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  se.onclick=()=>setOpen(true); tb.appendChild(se);
+  list.slice(0,6).forEach((p,i)=>{
+    const ic=iconFor(p);
+    const isRun=running.some(w=>(w.url||'').indexOf(p.target)>=0);
+    const b=document.createElement('button');
+    b.className='tb-btn'+(isRun?' active':'');
+    b.title=p.name+(isRun?'（运行中 · 点击关闭窗口）':'（点击在新窗口打开）');
+    b.innerHTML='<div class="ic" style="background:'+ic.bg+'">'+ic.g+'</div>'+(isRun?'<span class="rundot"></span>':'');
+    b.onclick=()=>{ if(isRun){closeAll()} else {sel=i;launch()} };
+    tb.appendChild(b);
+  });
+  select(Math.min(sel,Math.max(0,list.length-1)));
+}
+function select(i){
+  const list=visibleProgs(); if(!list.length)return;
+  sel=(i+list.length)%list.length;
+  cards.forEach((c,k)=>c.classList.toggle('sel',k===sel));
+  if(cards[sel])cards[sel].scrollIntoView({block:'nearest'});
+}
+async function api(path,body){
+  const o=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
+  const r=await fetch(path,o); return r.json();
+}
+async function load(){
+  try{const s=await api('/api/status');progs=s.programs||[];running=s.windows||[];render()}
+  catch(e){$('pinned').innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>'}
+}
+async function launch(){
+  const list=visibleProgs(); if(!list.length)return;
+  const c=cards[sel]; if(c)c.style.opacity='.5';
+  const r=await api('/api/launch',{id:list[sel].id});
+  if(c)c.style.opacity='';
+  if(!r.ok){alert('启动失败：'+(r.error||''));return}
+  // Program opened in its own window; collapse the start menu so the desktop
+  // (and the new window on top of it) is what the user sees.
+  setOpen(false);
+  setTimeout(load,600);
+}
+async function closeAll(){
+  await api('/api/close-windows',{});
+  running=[]; render();
+}
+function setOpen(v){
+  open=v;
+  $('start').classList.toggle('hidden',!open);
+  $('desktop').classList.toggle('hidden',open);
+  const sb=$('tbcenter').querySelector('.tb-btn'); if(sb)sb.classList.toggle('active',open);
+  if(open)setTimeout(()=>select(sel),30);
+}
+function toggleStart(){setOpen(!open)}
+
+document.addEventListener('keydown',e=>{
+  const k=e.key;
+  // Remote "back" keys close program windows and return to the desktop.
+  if(!open){
+    if(['Escape','Backspace','GoBack'].includes(k) && running.length){closeAll();e.preventDefault();return}
+    if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Enter',' '].includes(k)){e.preventDefault();setOpen(true);}
+    return;
+  }
+  if(k==='ArrowRight'||k==='ArrowDown'){select(sel+1);e.preventDefault()}
+  else if(k==='ArrowLeft'||k==='ArrowUp'){select(sel-1);e.preventDefault()}
+  else if(k==='Enter'){launch();e.preventDefault()}
+  else if(['Escape','Backspace','GoBack'].includes(k)){setOpen(false);e.preventDefault()}
+});
+$('searchInput').addEventListener('input',()=>{sel=0;render()});
+$('searchInput').addEventListener('focus',e=>e.target.blur());
+document.querySelectorAll('.dicon[data-open]').forEach(el=>el.onclick=()=>setOpen(true));
+$('btnHome').onclick=async()=>{await api('/api/home',{});setTimeout(load,300)};
+$('btnPower').onclick=async()=>{await api('/api/display/off',{})};
+
+setOpen(false);
+load();
+setInterval(load,15000);
+</script>
+</body>
+</html>

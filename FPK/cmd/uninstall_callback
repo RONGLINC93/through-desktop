@@ -1,0 +1,69 @@
+#!/bin/bash
+# 卸载清理：只删本应用独占的东西，不动系统软件包
+set -u
+say(){ echo "[uninstall] $*" >&2; }
+
+# 停掉本程序（含改名前的旧名称）遗留进程，避免卸载后端口仍被占用
+stop_leftovers(){
+  local sig="$1" dest="${TRIM_APPDEST:-/vol1/@appcenter/through-desktop}" p pid
+  command -v pkill >/dev/null 2>&1 || return 0
+  local patterns=(
+    "$dest/server/server.py"
+    "/vol1/@appcenter/through-desktop/server/server.py"
+    "/vol1/@appcenter/zhitong-desktop/server/server.py"
+    "$dest/server/display-start.sh"
+    "/vol1/@appcenter/through-desktop/server/display-start.sh"
+    "/vol1/@appcenter/zhitong-desktop/server/display-start.sh"
+    "/root/through-desktop/chromium-profile"
+    "/root/zhitong-desktop/chromium-profile"
+    "/run/through-desktop-xdg"
+    "/run/zhitong-desktop-xdg"
+  )
+  for p in "${patterns[@]}"; do
+    pkill -"$sig" -f "$p" 2>/dev/null || true
+  done
+  # weston 命令行不含应用名，用运行时目录区分，避免误杀其他合成器
+  if command -v pgrep >/dev/null 2>&1; then
+    for pid in $(pgrep -x weston 2>/dev/null); do
+      if tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -qE 'XDG_RUNTIME_DIR=/run/(through|zhitong)-desktop-xdg'; then
+        kill -"$sig" "$pid" 2>/dev/null || true
+      fi
+    done
+  fi
+}
+
+# 释放本程序专用的监听端口；只处理命令行中带本应用名称（含旧名称）的进程
+free_ports(){
+  command -v ss >/dev/null 2>&1 || return 0
+  local port pid cmd
+  for port in 8899 9222; do
+    for pid in $(ss -lntp 2>/dev/null | grep -E ":${port}([[:space:]]|$)" | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+      cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null)
+      case "$cmd" in
+        *through-desktop*|*zhitong-desktop*) kill -KILL "$pid" 2>/dev/null || true ;;
+      esac
+    done
+  done
+}
+
+systemctl stop through-desktop.service 2>/dev/null || true
+systemctl disable through-desktop.service 2>/dev/null || true
+say "停止本程序残留进程并释放端口"
+stop_leftovers TERM
+sleep 2
+stop_leftovers KILL
+free_ports
+rm -f /etc/systemd/system/through-desktop.service
+rm -f /etc/systemd/system/graphical.target.wants/through-desktop.service
+rm -f /etc/sudoers.d/through-desktop
+systemctl daemon-reload
+/bin/chvt 1 2>/dev/null || true
+systemctl --no-block start getty@tty1.service 2>/dev/null || true
+for d in "${TRIM_PKGETC:-}" "${TRIM_PKGVAR:-}"; do
+  case "$d" in
+    */through-desktop|*/through-desktop/*) [ -n "$d" ] && [ -d "$d" ] && rm -rf "$d" 2>/dev/null || true ;;
+    *) say "跳过未识别目录: ${d:-<空>}" ;;
+  esac
+done
+say "through-desktop 已卸载：启动项与授权已移除，chromium/weston 系统包保留"
+exit 0

@@ -1,0 +1,356 @@
+"""Minimal WebSocket client for Chrome DevTools Protocol (stdlib only).
+
+Implements just enough of RFC6455 to send a CDP command and read its reply.
+No third-party dependency (the NAS has no websocket-client installed).
+"""
+import base64
+import hashlib
+import json
+import os
+import socket
+import struct
+import urllib.request
+from urllib.parse import urlparse
+
+GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+class WsError(Exception):
+    pass
+
+
+def http_json(url, timeout=5):
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+class WS:
+    def __init__(self, url, timeout=5):
+        u = urlparse(url)
+        self.host = u.hostname
+        self.port = u.port or 80
+        self.path = u.path or "/"
+        self.timeout = timeout
+        self.sock = None
+        self._buf = b""
+
+    def connect(self):
+        s = socket.create_connection((self.host, self.port), self.timeout)
+        key = base64.b64encode(os.urandom(16)).decode()
+        req = (
+            "GET %s HTTP/1.1\r\n"
+            "Host: %s:%d\r\n"
+            "Upgrade: websocket\r\n"
+            "Connection: Upgrade\r\n"
+            "Sec-WebSocket-Key: %s\r\n"
+            "Sec-WebSocket-Version: 13\r\n\r\n"
+        ) % (self.path, self.host, self.port, key)
+        s.sendall(req.encode())
+        data = b""
+        while b"\r\n\r\n" not in data:
+            chunk = s.recv(4096)
+            if not chunk:
+                raise WsError("handshake closed")
+            data += chunk
+        head, _, rest = data.partition(b"\r\n\r\n")
+        if b"101" not in head.split(b"\r\n")[0]:
+            raise WsError("handshake failed: %s" % head[:120].decode("latin1"))
+        accept = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
+        if accept.encode() not in head:
+            raise WsError("handshake accept mismatch")
+        self.sock = s
+        self._buf = rest
+        return self
+
+    def _recv_exact(self, n):
+        while len(self._buf) < n:
+            chunk = self.sock.recv(65536)
+            if not chunk:
+                raise WsError("connection closed")
+            self._buf += chunk
+        out, self._buf = self._buf[:n], self._buf[n:]
+        return out
+
+    def send(self, obj):
+        payload = json.dumps(obj).encode()
+        n = len(payload)
+        mask = os.urandom(4)
+        header = bytearray([0x81])
+        if n < 126:
+            header.append(0x80 | n)
+        elif n < 65536:
+            header.append(0x80 | 126)
+            header += struct.pack("!H", n)
+        else:
+            header.append(0x80 | 127)
+            header += struct.pack("!Q", n)
+        masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+        self.sock.sendall(bytes(header) + mask + masked)
+
+    def recv(self):
+        while True:
+            b1, b2 = self._recv_exact(2)
+            opcode = b1 & 0x0F
+            length = b2 & 0x7F
+            if length == 126:
+                length = struct.unpack("!H", self._recv_exact(2))[0]
+            elif length == 127:
+                length = struct.unpack("!Q", self._recv_exact(8))[0]
+            if b2 & 0x80:
+                mask = self._recv_exact(4)
+                data = bytes(c ^ mask[i % 4] for i, c in enumerate(self._recv_exact(length)))
+            else:
+                data = self._recv_exact(length)
+            if opcode == 0x9:  # ping -> pong
+                self.sock.sendall(b"\x8a\x80" + os.urandom(4))
+                continue
+            if opcode == 0x8:
+                raise WsError("closed by peer")
+            if opcode in (0x1, 0x2):
+                return json.loads(data.decode("utf-8"))
+
+    def command(self, method, params=None, msg_id=1, timeout=5):
+        self.sock.settimeout(timeout)
+        self.send({"id": msg_id, "method": method, "params": params or {}})
+        while True:
+            msg = self.recv()
+            if msg.get("id") == msg_id:
+                return msg
+
+    def close(self):
+        if self.sock:
+            try:
+                self.sock.close()
+            except Exception:
+                pass
+            self.sock = None
+
+
+def cdp_targets(port=9222):
+    return http_json("http://127.0.0.1:%d/json" % port)
+
+
+def cdp_navigate(port, url, match=None):
+    """Navigate the first page target (or a target whose url matches) to url."""
+    targets = [t for t in cdp_targets(port) if t.get("type") == "page"]
+    if not targets:
+        raise WsError("no page target")
+    target = targets[0]
+    if match:
+        for t in targets:
+            if match in t.get("url", ""):
+                target = t
+                break
+    ws = WS(target["webSocketDebuggerUrl"]).connect()
+    try:
+        return ws.command("Page.navigate", {"url": url})
+    finally:
+        ws.close()
+
+
+# ---------------------------------------------------------------- windowed mode
+# The kiosk menu lives in the main chromium window. Launching a program should
+# open a SEPARATE, normal-sized window on top of the desktop instead of
+# replacing the menu page (full-screen behaviour). All calls below talk to the
+# browser-level DevTools endpoint so they can create/close/re-size windows.
+
+MENU_MARK = ":8899/menu"  # identifies the persistent desktop/menu window
+PREVIEW_MARK = ":8899/preview"  # the remote preview page (not a program)
+# All of these are app-owned windows, never user programs.
+UI_MARKS = (MENU_MARK, PREVIEW_MARK)
+
+
+def is_ui_window(url):
+    """True for the desktop / preview / chromium-internal pages."""
+    u = url or ""
+    return any(m in u for m in UI_MARKS) or u.startswith("chrome://")
+
+
+def cdp_browser(port=9222, timeout=5):
+    """Connect to the browser-level DevTools websocket."""
+    import time as _ignored  # noqa: F401  (kept for symmetry with callers)
+    ver = http_json("http://127.0.0.1:%d/json/version" % port, timeout=timeout)
+    url = ver.get("webSocketDebuggerUrl")
+    if not url:
+        raise WsError("no browser websocket in /json/version")
+    return WS(url, timeout=timeout).connect()
+
+
+def cdp_open_window(url, port=9222, ratio=0.82, min_w=480, min_h=320):
+    """Open *url* in a real new window sized as a normal (non-fullscreen) window.
+
+    The desktop/menu window is left untouched, so the Windows-style desktop
+    stays visible behind the program window. Returns the new target id.
+    """
+    import time as _t
+    bw = cdp_browser(port, timeout=10)
+    try:
+        r = bw.command("Target.createTarget",
+                       {"url": url, "newWindow": True}, msg_id=1, timeout=15)
+        tid = (r.get("result") or {}).get("targetId")
+        if not tid:
+            raise WsError("createTarget failed: %s" % r)
+        # Give the new window a moment to materialise before resizing.
+        _t.sleep(0.7)
+        try:
+            w = bw.command("Browser.getWindowForTarget",
+                           {"targetId": tid}, msg_id=2, timeout=8)
+            res = w.get("result") or {}
+            wid = res.get("windowId")
+            cur = res.get("bounds") or {}
+            cw0, ch0 = int(cur.get("width") or 0), int(cur.get("height") or 0)
+            if wid is not None and cw0 > 0 and ch0 > 0:
+                cw, ch = max(min_w, int(cw0 * ratio)), max(min_h, int(ch0 * ratio))
+                left = int(cur.get("left") or 0) + max(0, (cw0 - cw) // 2)
+                top = int(cur.get("top") or 0) + max(0, (ch0 - ch) // 7)
+                bounds = {"left": left, "top": top,
+                          "width": cw, "height": ch, "windowState": "normal"}
+                bw.command("Browser.setWindowBounds",
+                           {"windowId": wid, "bounds": bounds}, msg_id=3, timeout=8)
+        except Exception:
+            # Resizing is best-effort; the window itself is already open.
+            pass
+        return tid
+    finally:
+        bw.close()
+
+
+def cdp_program_windows(port=9222):
+    """Return page targets that are program windows (exclude the desktop/menu)."""
+    out = []
+    for t in cdp_targets(port):
+        if t.get("type") != "page":
+            continue
+        u = t.get("url", "")
+        if is_ui_window(u):
+            continue
+        out.append({"id": t.get("id"), "url": u, "title": t.get("title", "")})
+    return out
+
+
+def cdp_close_windows(port=9222, keep=MENU_MARK):
+    """Close every page window except the desktop/menu. Returns closed urls."""
+    bw = cdp_browser(port, timeout=10)
+    closed = []
+    try:
+        targets = [t for t in cdp_targets(port) if t.get("type") == "page"]
+        for i, t in enumerate(targets, start=1):
+            u = t.get("url", "")
+            if is_ui_window(u):
+                continue
+            tid = t.get("id")
+            if not tid:
+                continue
+            try:
+                bw.command("Target.closeTarget",
+                           {"targetId": tid}, msg_id=i, timeout=8)
+                closed.append(u)
+            except Exception:
+                pass
+        return closed
+    finally:
+        bw.close()
+
+
+def cdp_close_window(url_part, port=9222):
+    """Close the single program window whose url contains *url_part*."""
+    bw = cdp_browser(port, timeout=10)
+    try:
+        for i, t in enumerate([t for t in cdp_targets(port)
+                               if t.get("type") == "page"], start=1):
+            u = t.get("url", "")
+            if is_ui_window(u):
+                continue
+            if url_part and url_part in u:
+                bw.command("Target.closeTarget",
+                           {"targetId": t["id"]}, msg_id=i, timeout=8)
+                return True
+        return False
+    finally:
+        bw.close()
+
+
+def pick_target(port=9222, prefer_program=True):
+    """The same target the preview captures: program window if open, else desktop."""
+    targets = [t for t in cdp_targets(port) if t.get("type") == "page"]
+    program = [t for t in targets if not is_ui_window(t.get("url", ""))]
+    desktop = [t for t in targets if MENU_MARK in t.get("url", "")]
+    if prefer_program and program:
+        return program[-1], True
+    return (desktop[0] if desktop else (targets[0] if targets else None)), False
+
+
+def cdp_capture(port=9222, prefer_program=True, quality=72):
+    """Capture the big screen with its CSS viewport size.
+
+    Returns (base64-jpeg, is_program, url, viewport_w, viewport_h). The
+    viewport lets the preview map clicks back to CSS pixel coordinates.
+    """
+    target, is_program = pick_target(port, prefer_program)
+    if not target:
+        raise WsError("no page target to capture")
+    ws = WS(target["webSocketDebuggerUrl"], timeout=20).connect()
+    try:
+        metrics = ws.command("Page.getLayoutMetrics", timeout=20)
+        cs = (metrics.get("result") or {}).get("cssLayoutViewport") or {}
+        r = ws.command("Page.captureScreenshot",
+                       {"format": "jpeg", "quality": quality}, timeout=20)
+        data = (r.get("result") or {}).get("data")
+        if not data:
+            raise WsError("capture returned no data")
+        return (data, is_program, target.get("url", ""),
+                int(cs.get("clientWidth") or 0), int(cs.get("clientHeight") or 0))
+    finally:
+        ws.close()
+
+
+KEY_VK = {
+    "Backspace": 8, "Tab": 9, "Enter": 13, "Shift": 16, "Control": 17,
+    "Alt": 18, "Escape": 27, " ": 32, "PageUp": 33, "PageDown": 34,
+    "End": 35, "Home": 36, "ArrowLeft": 37, "ArrowUp": 38,
+    "ArrowRight": 39, "ArrowDown": 40, "Delete": 46,
+}
+
+
+def cdp_input(payload, port=9222, timeout=8):
+    """Forward preview mouse/keyboard input to the captured target."""
+    target, _ = pick_target(port)
+    if not target:
+        raise WsError("no page target")
+    typ = payload.get("type")
+    ws = WS(target["webSocketDebuggerUrl"], timeout=timeout).connect()
+    try:
+        if typ in ("move", "down", "up", "click"):
+            x = float(payload.get("x") or 0)
+            y = float(payload.get("y") or 0)
+            if typ in ("move", "click"):
+                ws.command("Input.dispatchMouseEvent",
+                           {"type": "mouseMoved", "x": x, "y": y}, timeout=timeout)
+            if typ in ("down", "click"):
+                ws.command("Input.dispatchMouseEvent",
+                           {"type": "mousePressed", "x": x, "y": y,
+                            "button": "left", "buttons": 1, "clickCount": 1},
+                           timeout=timeout)
+            if typ in ("up", "click"):
+                ws.command("Input.dispatchMouseEvent",
+                           {"type": "mouseReleased", "x": x, "y": y,
+                            "button": "left", "buttons": 0, "clickCount": 1},
+                           timeout=timeout)
+        elif typ == "key":
+            key = str(payload.get("key") or "")
+            code = str(payload.get("code") or "")
+            text = str(payload.get("text") or "")
+            vk = KEY_VK.get(key)
+            if vk is None and len(key) == 1 and ord(key) < 128:
+                vk = ord(key.upper())
+            base = {"key": key, "code": code,
+                    "windowsVirtualKeyCode": vk or 0,
+                    "nativeVirtualKeyCode": vk or 0}
+            if text:
+                base["text"] = text
+            ws.command("Input.dispatchKeyEvent", dict(base, type="keyDown"), timeout=timeout)
+            ws.command("Input.dispatchKeyEvent", dict(base, type="keyUp"), timeout=timeout)
+        else:
+            raise WsError("unknown input type: %s" % typ)
+    finally:
+        ws.close()

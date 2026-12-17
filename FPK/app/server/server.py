@@ -1,0 +1,441 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""直通桌面 HTTP service: web admin + on-screen menu + CDP navigation.
+
+Listens on the fnOS gateway Unix socket (no TCP port of its own).
+The on-screen menu runs inside a chromium kiosk driven by weston DRM; this
+service talks to chromium over the DevTools Protocol to switch what is shown.
+"""
+import json
+import mimetypes
+import os
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import urllib.parse
+from http.server import BaseHTTPRequestHandler
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BASE)
+import wsclient  # noqa: E402
+
+STATIC = os.path.join(BASE, "static")
+PREFIX = "/app/through-desktop"
+ETC = os.environ.get("FKH_ETC") or os.path.join(os.path.dirname(BASE), "etc")
+VAR = os.environ.get("FKH_VAR") or os.path.join(os.path.dirname(BASE), "var")
+TARGET = os.environ.get("FKH_TARGET") or os.path.dirname(BASE)
+CFG_PATH = os.path.join(ETC, "config.json")
+CDP_PORT = 9222
+MENU_URL = "http://127.0.0.1:8899/menu"
+MAX_BODY = 4 * 1024 * 1024
+
+# Fresh installs start with an empty list; the user adds programs in the UI.
+DEFAULT_PROGRAMS = []
+
+DEFAULT_CFG = {
+    "version": 1,
+    "programs": DEFAULT_PROGRAMS,
+    "drm_card": "card1",
+    "cdp_port": CDP_PORT,
+    "autostart": False,
+    "current": None,
+}
+
+
+def log(msg):
+    try:
+        os.makedirs(VAR, exist_ok=True)
+        with open(os.path.join(VAR, "server.log"), "a", encoding="utf-8") as f:
+            f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg))
+    except Exception:
+        pass
+
+
+def load_cfg():
+    cfg = dict(DEFAULT_CFG)
+    try:
+        with open(CFG_PATH, encoding="utf-8") as f:
+            user = json.load(f) or {}
+        cfg.update(user)
+    except Exception:
+        pass
+    if not isinstance(cfg.get("programs"), list):
+        cfg["programs"] = [dict(x) for x in DEFAULT_PROGRAMS]
+    return cfg
+
+
+def save_cfg(cfg):
+    os.makedirs(ETC, exist_ok=True)
+    tmp = CFG_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, CFG_PATH)
+
+
+def sudo(action, *args):
+    """Call the whitelisted privileged helper."""
+    helper = os.path.join(BASE, "privhelper.py")
+    cmd = ["sudo", "-n", "/usr/bin/python3", helper, action] + list(args)
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        return {"ok": p.returncode == 0,
+                "out": (p.stdout or "").strip(),
+                "err": (p.stderr or "").strip()}
+    except Exception as e:
+        return {"ok": False, "err": str(e)}
+
+
+def service_active():
+    try:
+        p = subprocess.run(["systemctl", "is-active", "through-desktop.service"],
+                           capture_output=True, text=True, timeout=5)
+        return (p.stdout or "").strip()
+    except Exception:
+        return "unknown"
+
+
+def api_status():
+    cfg = load_cfg()
+    active = service_active()
+    cdp_ready = False
+    tabs = []
+    try:
+        tabs = wsclient.cdp_targets(cfg.get("cdp_port", CDP_PORT))
+        cdp_ready = True
+    except Exception:
+        pass
+    windows = [t for t in tabs
+               if t.get("type") == "page" and not wsclient.is_ui_window(t.get("url", ""))]
+    return {
+        "ok": True,
+        "display": {"service": active, "cdp_ready": cdp_ready},
+        "programs": cfg.get("programs", []),
+        "current": cfg.get("current"),
+        "windows": windows,
+        "config": cfg,
+        "version": _version(),
+    }
+
+
+def _version():
+    try:
+        return open(os.path.join(BASE, "version.txt")).read().strip()
+    except Exception:
+        return "1.0.0"
+
+
+def api_programs_set(payload):
+    cfg = load_cfg()
+    progs = payload.get("programs")
+    if not isinstance(progs, list):
+        return {"ok": False, "error": "programs must be a list"}
+    clean = []
+    for p in progs:
+        if not isinstance(p, dict):
+            continue
+        pid = str(p.get("id") or "").strip()
+        name = str(p.get("name") or "").strip()
+        typ = p.get("type") if p.get("type") in ("web", "native") else "web"
+        target = str(p.get("target") or "").strip()
+        if not pid or not name or not target:
+            continue
+        clean.append({"id": pid, "name": name, "type": typ,
+                      "target": target,
+                      "icon": str(p.get("icon") or "▣")[:4],
+                      "enabled": bool(p.get("enabled", True))})
+    cfg["programs"] = clean
+    if payload.get("drm_card"):
+        cfg["drm_card"] = str(payload["drm_card"])[:16]
+    if "autostart" in payload:
+        cfg["autostart"] = bool(payload["autostart"])
+    save_cfg(cfg)
+    sudo("write-unit")
+    return {"ok": True, "programs": clean}
+
+
+def find_program(pid):
+    for p in load_cfg().get("programs", []):
+        if p.get("id") == pid:
+            return p
+    return None
+
+
+def api_launch(payload):
+    """Launch a program onto the display."""
+    pid = payload.get("id")
+    prog = find_program(pid)
+    if not prog:
+        return {"ok": False, "error": "unknown program"}
+    cfg = load_cfg()
+    if prog["type"] == "web":
+        if service_active() != "active":
+            r = sudo("display-on")
+            if not r.get("ok"):
+                return r
+            time.sleep(4)
+        try:
+            # Open the program in a separate, normal-sized window so the
+            # Windows-style desktop stays visible behind it (windowed mode).
+            wsclient.cdp_open_window(prog["target"], cfg.get("cdp_port", CDP_PORT))
+        except Exception as e:
+            return {"ok": False, "error": "CDP open window failed: %s" % e}
+    else:
+        # native: kodi uses its own GBM unit; others are launched in the weston session
+        target = prog["target"]
+        if target == "kodi":
+            r = sudo("kodi-on")
+        else:
+            r = sudo("display-on")
+            if r.get("ok"):
+                time.sleep(2)
+                # best-effort: run command inside the display session via systemd-run
+                subprocess.run(["sudo", "-n", "systemd-run", "--user", "--scope",
+                                "--property=Environment=WAYLAND_DISPLAY=wayland-1",
+                                "/bin/sh", "-c", target],
+                               capture_output=True, timeout=10)
+        if not r.get("ok"):
+            return r
+    cfg["current"] = pid
+    save_cfg(cfg)
+    return {"ok": True, "launched": prog["name"]}
+
+
+def api_home():
+    """Return to the desktop: close all program windows, keep the menu window."""
+    cfg = load_cfg()
+    try:
+        closed = wsclient.cdp_close_windows(cfg.get("cdp_port", CDP_PORT))
+        cfg["current"] = None
+        save_cfg(cfg)
+        return {"ok": True, "closed": len(closed)}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_close_windows():
+    """Close all program windows (keep the desktop/menu window intact)."""
+    cfg = load_cfg()
+    try:
+        closed = wsclient.cdp_close_windows(cfg.get("cdp_port", CDP_PORT))
+        cfg["current"] = None
+        save_cfg(cfg)
+        return {"ok": True, "closed": len(closed)}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_close_window(payload):
+    """Close a single program window identified by its target url."""
+    cfg = load_cfg()
+    url = str(payload.get("url") or "")
+    try:
+        closed = wsclient.cdp_close_window(url, cfg.get("cdp_port", CDP_PORT))
+        if not closed:
+            return {"ok": False, "error": "window not found"}
+        # if no program windows remain, clear current
+        if not wsclient.cdp_program_windows(cfg.get("cdp_port", CDP_PORT)):
+            cfg["current"] = None
+            save_cfg(cfg)
+        return {"ok": True}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_screenshot():
+    """JPEG (base64) of what the big screen is currently showing.
+
+    Uses the CDP target screenshot: a program window when one is open,
+    otherwise the Windows-style desktop. Good enough for a live preview
+    without touching Weston privileges.
+    """
+    cfg = load_cfg()
+    try:
+        data, is_program, url, vw, vh = wsclient.cdp_capture(cfg.get("cdp_port", CDP_PORT))
+        return {"ok": True, "image": data, "program": is_program,
+                "url": url, "vw": vw, "vh": vh}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_input(payload):
+    """Forward preview mouse/keyboard to the target currently being shown."""
+    cfg = load_cfg()
+    try:
+        wsclient.cdp_input(payload, cfg.get("cdp_port", CDP_PORT))
+        return {"ok": True}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+# ---------------------------------------------------------------- HTTP
+class Handler(BaseHTTPRequestHandler):
+    server_version = "ThroughDesktop/1.0"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        log("%s %s" % (self.command, self.path))
+
+    def address_string(self):
+        return "local"
+
+    def _path(self):
+        p = urllib.parse.urlparse(self.path)
+        path = p.path or "/"
+        if path.startswith(PREFIX):
+            path = path[len(PREFIX):] or "/"
+        return path, urllib.parse.parse_qs(p.query)
+
+    def _send(self, code, body, ctype="application/json; charset=utf-8"):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        elif isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except Exception:
+            pass
+
+    def _static(self, path):
+        rel = path.lstrip("/")
+        if rel in ("", "/"):
+            rel = "index.html"
+        if rel == "menu":
+            rel = "menu.html"
+        if rel == "preview":
+            rel = "preview.html"
+        full = os.path.normpath(os.path.join(STATIC, rel))
+        if not full.startswith(STATIC + os.sep) or not os.path.isfile(full):
+            return self._send(404, {"ok": False, "error": "not found"})
+        ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
+            ctype += "; charset=utf-8"
+        with open(full, "rb") as f:
+            data = f.read()
+        self._send(200, data, ctype)
+
+    def do_GET(self):
+        path, q = self._path()
+        try:
+            if path == "/api/status":
+                return self._send(200, api_status())
+            if path == "/api/screenshot":
+                return self._send(200, api_screenshot())
+            if path == "/api/config":
+                return self._send(200, {"ok": True, "config": load_cfg()})
+            if path == "/api/version":
+                return self._send(200, {"ok": True, "version": _version()})
+            if path.startswith("/api/"):
+                return self._send(404, {"ok": False, "error": "unknown api"})
+            return self._static(path)
+        except Exception as e:
+            log("GET %s failed: %s" % (path, traceback.format_exc()))
+            self._send(500, {"ok": False, "error": str(e)})
+
+    def do_POST(self):
+        path, q = self._path()
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length < 0 or length > MAX_BODY:
+                self.close_connection = True
+                return self._send(413, {"ok": False, "error": "too large"})
+            raw = self.rfile.read(length) if length else b"{}"
+            try:
+                payload = json.loads(raw.decode("utf-8")) if raw else {}
+            except Exception:
+                payload = {}
+            if path == "/api/programs":
+                return self._send(200, api_programs_set(payload))
+            if path == "/api/launch":
+                return self._send(200, api_launch(payload))
+            if path == "/api/home":
+                return self._send(200, api_home())
+            if path == "/api/close-windows":
+                return self._send(200, api_close_windows())
+            if path == "/api/close-window":
+                return self._send(200, api_close_window(payload))
+            if path == "/api/display/on":
+                return self._send(200, sudo("display-on"))
+            if path == "/api/display/off":
+                cfg = load_cfg()
+                cfg["current"] = None
+                save_cfg(cfg)
+                return self._send(200, sudo("display-off"))
+            if path == "/api/input":
+                return self._send(200, api_input(payload))
+            if path == "/api/install-deps":
+                return self._send(200, sudo("install-deps"))
+            return self._send(404, {"ok": False, "error": "unknown api"})
+        except Exception as e:
+            log("POST %s failed: %s" % (path, traceback.format_exc()))
+            self._send(500, {"ok": False, "error": str(e)})
+
+
+class UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+    allow_reuse_address = True
+    request_queue_size = 64
+
+    def get_request(self):
+        conn, _ = super().get_request()
+        return conn, ("local", 0)
+
+    def handle_error(self, request, client_address):
+        log("handler error: %s" % traceback.format_exc())
+
+
+class TcpServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+    request_queue_size = 64
+
+    def handle_error(self, request, client_address):
+        log("handler error: %s" % traceback.format_exc())
+
+
+MENU_PORT = 8899  # loopback-only HTTP for the on-screen kiosk menu
+
+
+def main():
+    sock = os.path.join(TARGET, "app.sock")
+    try:
+        if os.path.exists(sock):
+            os.unlink(sock)
+    except Exception:
+        pass
+    os.makedirs(os.path.dirname(sock), exist_ok=True)
+    srv = UnixServer(sock, Handler)
+    try:
+        os.chmod(sock, 0o666)
+    except Exception:
+        pass
+    log("listening on %s (version %s)" % (sock, _version()))
+
+    # The kiosk chromium loads http://127.0.0.1:8899/menu and calls /api/*
+    # on that origin. Bind loopback-only so it is not exposed on the LAN.
+    # Retry in the background so a transient port conflict (e.g. an old app
+    # instance still shutting down at startup) self-heals without a restart.
+    def bind_menu():
+        while True:
+            try:
+                tcp = TcpServer(("127.0.0.1", MENU_PORT), Handler)
+                tcp.serve_forever()
+                return
+            except OSError as e:
+                log("menu port %d busy (%s), retry in 2s" % (MENU_PORT, e))
+                time.sleep(2)
+
+    threading.Thread(target=bind_menu, daemon=True).start()
+
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

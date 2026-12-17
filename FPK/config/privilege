@@ -1,0 +1,9 @@
+{
+    "defaults":
+    {
+        "run-as": "root"
+    },
+    "username": "through-desktop",
+    "groupname": "through-desktop",
+    "join-groups": ["video", "render", "audio", "input"]
+}

@@ -1,0 +1,17 @@
+{
+    ".url": {
+        "through-desktop.main": {
+            "title": "直通桌面",
+            "icon": "images/icon_{0}.png",
+            "type": "iframe",
+            "protocol": "",
+            "gatewayPrefix": "/app/through-desktop",
+            "gatewaySocket": "app.sock",
+            "url": "/app/through-desktop",
+            "allUsers": false,
+            "control": {
+                "accessPerm": "readonly"
+            }
+        }
+    }
+}

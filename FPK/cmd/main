@@ -1,0 +1,70 @@
+#!/bin/bash
+# through-desktop 服务生命周期
+# 应用中心以 root 调用本脚本；start 时通过 setpriv 降权到应用专属用户运行 server.py，
+# 需要系统的少量操作经 sudoers 白名单调用 privhelper.py 完成。
+set -u
+LOG_FILE="${TRIM_PKGVAR}/app.log"
+PID_FILE="${TRIM_PKGVAR}/server.pid"
+SOCK_PATH="${TRIM_APPDEST}/app.sock"
+PY=/usr/bin/python3
+APP_USER="${TRIM_USERNAME:-through-desktop}"
+APP_GROUP="${TRIM_GROUPNAME:-$APP_USER}"
+
+export FKH_ETC="${TRIM_PKGETC}"
+export FKH_VAR="${TRIM_PKGVAR}"
+export FKH_TARGET="${TRIM_APPDEST}"
+export FKH_HOME="${TRIM_PKGHOME}"
+export FKH_USER="${APP_USER}"
+export FKH_GROUP="${APP_GROUP}"
+export DH_USER="${APP_USER}" DH_GROUP="${APP_GROUP}" DH_TARGET="${TRIM_APPDEST}" DH_VAR="${TRIM_PKGVAR}"
+
+log(){ echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$LOG_FILE"; }
+is_running(){
+  if [ -f "$PID_FILE" ]; then
+    local pid; pid=$(head -n1 "$PID_FILE" 2>/dev/null | tr -d '[:space:]')
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then return 0; fi
+    rm -f "$PID_FILE"
+  fi
+  return 1
+}
+do_start(){
+  is_running && return 0
+  [ -f "${TRIM_APPDEST}/server/server.py" ] || { echo "应用文件缺失" > "${TRIM_TEMP_LOGFILE}"; return 1; }
+  local uid; uid=$(id -u "$APP_USER" 2>/dev/null)
+  [ -n "$uid" ] && [ "$uid" != "0" ] || { echo "应用专属用户不存在，请重装" > "${TRIM_TEMP_LOGFILE}"; return 1; }
+  rm -f "$SOCK_PATH"
+  cd "${TRIM_APPDEST}/server" || return 1
+  log "starting server as ${APP_USER}"
+  nohup setpriv --reuid="$APP_USER" --regid="$APP_GROUP" --init-groups -- \
+    /usr/bin/env FKH_ETC="$FKH_ETC" FKH_VAR="$FKH_VAR" FKH_TARGET="$FKH_TARGET" \
+    FKH_HOME="$FKH_HOME" FKH_USER="$APP_USER" FKH_GROUP="$APP_GROUP" \
+    DH_USER="$APP_USER" DH_GROUP="$APP_GROUP" DH_TARGET="$FKH_TARGET" DH_VAR="$FKH_VAR" \
+    HOME="$FKH_HOME" "$PY" "${TRIM_APPDEST}/server/server.py" >> "$LOG_FILE" 2>&1 &
+  echo $! > "$PID_FILE"
+  local i=0
+  while [ $i -lt 20 ]; do
+    [ -S "$SOCK_PATH" ] && { log "server ready"; return 0; }
+    sleep 0.5; i=$((i+1))
+  done
+  is_running && return 0
+  echo "服务启动失败，请查看应用日志" > "${TRIM_TEMP_LOGFILE}"
+  return 1
+}
+do_stop(){
+  if [ -f "$PID_FILE" ]; then
+    local pid; pid=$(head -n1 "$PID_FILE" 2>/dev/null | tr -d '[:space:]')
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+      log "stopping pid=$pid"; kill -TERM "$pid" 2>/dev/null
+      local i=0; while kill -0 "$pid" 2>/dev/null && [ $i -lt 10 ]; do sleep 0.5; i=$((i+1)); done
+      kill -KILL "$pid" 2>/dev/null
+    fi
+    rm -f "$PID_FILE"
+  fi
+  rm -f "$SOCK_PATH"; log "stopped"; return 0
+}
+case "$1" in
+  start) do_start || exit 1; exit 0 ;;
+  stop) do_stop || exit 1; exit 0 ;;
+  status) is_running && exit 0 || exit 3 ;;
+  *) echo "Unknown command: $1" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"; exit 1 ;;
+esac

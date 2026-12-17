@@ -1,0 +1,17 @@
+appname               = through-desktop
+version               = 1.0.0
+display_name          = 直通桌面
+desc                  = 把 NAS 上任意程序自定义到大屏显示器。无需桌面、无需 X11：Weston 通过 DRM 直出 HDMI，Chromium 全屏承载网页应用，Kodi 等原生程序走 GBM 直出。显示器上自带可遥控的启动菜单，网页应用与原生程序统一管理。<br>· 自定义程序列表：网页填网址、原生填命令，图标与名称自由设置<br>· 一键开关大屏，关闭后自动回到飞牛文本界面<br>· 菜单支持方向键/回车/Esc 与鼠标，遥控器可控<br>· 手机浏览器即可远程切换大屏内容<br>首次使用需联网安装 chromium + weston（约 150MB）。需要 x86 设备且已用 HDMI/DP 接好显示器。
+source                = thirdparty
+platform              = x86
+maintainer            = RONGLINC93
+maintainer_url        = https://github.com/RONGLINC93
+distributor           = RONGLINC93
+os_min_version        = 1.2.1200
+desktop_uidir         = ui
+desktop_applaunchname = through-desktop.main
+checkport             = false
+ctl_stop              = true
+disable_authorization_path = true
+changelog             = 1.0.0：首个版本。Weston DRM 直出 + Chromium kiosk 菜单，支持网页应用与 Kodi 等原生程序，显示器自带菜单可遥控。
+checksum              = PLACEHOLDER

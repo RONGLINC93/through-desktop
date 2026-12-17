@@ -1,0 +1,21 @@
+#!/bin/bash
+# 配置变更：把向导值写回应用配置（DRM 设备、开机自启）
+set -u
+export FKH_ETC="${TRIM_PKGETC}"
+/usr/bin/python3 - <<'PYEOF'
+import json, os
+p = os.path.join(os.environ.get("FKH_ETC", "/tmp"), "config.json")
+try:
+    cfg = json.load(open(p, encoding="utf-8"))
+except Exception:
+    cfg = {}
+env = os.environ
+if "wizard_drm_card" in env and env["wizard_drm_card"].strip():
+    cfg["drm_card"] = env["wizard_drm_card"].strip()
+if "wizard_autostart" in env:
+    cfg["autostart"] = env["wizard_autostart"] == "true"
+with open(p, "w", encoding="utf-8") as f:
+    json.dump(cfg, f, ensure_ascii=False, indent=2)
+print("config updated")
+PYEOF
+exit 0

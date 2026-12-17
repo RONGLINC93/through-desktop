@@ -1,0 +1,32 @@
+#!/bin/bash
+# 安装前检查（只读，不改动系统）
+set -u
+fail() { echo "$1" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"; exit 1; }
+
+ARCH=$(uname -m)
+[ "$ARCH" = "x86_64" ] || fail "本应用仅支持 x86_64 设备（当前 ${ARCH}）；ARM 未适配。"
+
+# 必须有视频输出（DRM 卡片）——检查 /dev/dri 与已连接显示器
+[ -d /dev/dri ] || fail "系统没有 /dev/dri（无 DRM 显卡设备），无法直通显示。"
+CONNECTED=0
+for s in /sys/class/drm/card*-*/status; do
+  [ -e "$s" ] || continue
+  [ "$(cat "$s" 2>/dev/null)" = "connected" ] && CONNECTED=1 && break
+done
+[ "$CONNECTED" = "1" ] || fail "未检测到已连接显示器的视频接口（HDMI/DP）。请先把显示器/电视接到 NAS 的视频口再安装。"
+
+for t in dpkg apt-get systemctl python3 sudo setfacl usermod getent; do
+  command -v "$t" >/dev/null 2>&1 || fail "系统缺少必需组件 ${t}，无法安装。"
+done
+for t in chromium weston; do
+  if ! command -v "$t" >/dev/null 2>&1 && ! apt-cache policy "$t" 2>/dev/null | grep -q Candidate; then
+    fail "软件源中找不到 ${t}，无法安装显示组件。请检查 apt 源后重试。"
+  fi
+done
+
+APP_USER="${TRIM_USERNAME:-through-desktop}"
+APP_UID="$(id -u "${APP_USER}" 2>/dev/null || true)"
+[ -n "$APP_UID" ] && [ "$APP_UID" != "0" ] || fail "未找到应用专属账号 ${APP_USER}（或为 root），无法安装。"
+getent group "${TRIM_GROUPNAME:-$APP_USER}" >/dev/null 2>&1 || fail "未找到应用专属用户组。"
+
+exit 0

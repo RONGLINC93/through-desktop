@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>直通桌面 · 预览与控制</title>
+<style>
+  :root{--bg:#0f1115;--card:#1a1d24;--line:#2a2e38;--fg:#e8eaed;--mut:#9aa0ab;--acc:#4f8cff;--ok:#34c759;--warn:#ff9f0a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  .bar{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:#14171d}
+  .bar h1{font-size:16px;margin:0;font-weight:600}
+  .bar .sp{flex:1}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:20px;background:#262a33;color:var(--mut)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+  .dot.on{background:var(--ok)}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h2{font-size:13px;margin:0 0 10px;font-weight:600;color:var(--mut)}
+  .screenwrap{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+  .screenwrap img{width:100%;height:100%;object-fit:contain;display:block;cursor:crosshair;outline:none}
+  .screenwrap img:focus-visible{box-shadow:inset 0 0 0 2px #4f8cff}
+  .screenwrap .ph{color:#666;font-size:13px}
+  .live{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:16px;font-size:11px}
+  .live .dot{background:#ff4d4f;box-shadow:0 0 6px #ff4d4f}
+  .caption{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.6);padding:5px 11px;border-radius:16px;font-size:12px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  button{border:0;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer;background:var(--acc);color:#fff;font-weight:500}
+  button.ghost{background:#262a33;color:var(--fg)}
+  button.danger{background:#3a2024;color:#ff8a8a}
+  button.sm{padding:6px 10px;font-size:12px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .apps{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .app{position:relative;background:#22262f;border:1px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer;transition:.12s}
+  .app:hover{border-color:var(--acc);background:#28303d}
+  .app.run{border-color:var(--ok)}
+  .app .ic{width:46px;height:46px;border-radius:12px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:22px;
+    background:linear-gradient(135deg,#2563eb,#60a5fa)}
+  .app .ic.game{background:linear-gradient(135deg,#7c3aed,#a855f7)}
+  .app .ic.kodi{background:linear-gradient(135deg,#e11d48,#f59e0b)}
+  .app .nm{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .app .run-tag{position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+  .app .mini-close{position:absolute;right:3px;bottom:3px;width:20px;height:20px;border-radius:6px;background:#3a2024;color:#ff8a8a;font-size:12px;padding:0;line-height:20px}
+  .hint{color:var(--mut);font-size:12px;margin-top:8px}
+  .msg{font-size:12px;margin-top:8px;min-height:16px;color:var(--warn)}
+  .meta{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>直通桌面 · 实时预览</h1>
+  <span class="badge"><span class="dot" id="dot"></span><span id="svc">-</span></span>
+  <span class="sp"></span>
+  <span class="badge" id="fps">刷新 2s</span>
+  <button class="ghost sm" id="btnRefresh">立即刷新</button>
+</div>
+
+<div class="layout">
+  <div>
+    <div class="card">
+      <h2>大屏当前画面</h2>
+      <div class="screenwrap">
+        <img id="screen" tabindex="0" alt="预览（点击可远程操作大屏）" style="display:none">
+        <div class="ph" id="ph">正在连接大屏…</div>
+        <div class="live"><span class="dot"></span>LIVE</div>
+        <div class="caption" id="caption">桌面</div>
+      </div>
+      <div class="row">
+        <button id="btnHome">回到桌面（关闭所有窗口）</button>
+        <button id="btnDisplay" class="ghost">打开大屏</button>
+        <button id="btnCloseDisplay" class="ghost">关闭大屏</button>
+      </div>
+      <div class="hint">画面每 2 秒自动刷新。有程序窗口时显示程序，否则显示桌面。点右侧图标可启动/关闭程序，操作会实时作用到大屏显示器。</div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>程序控制</h2>
+    <div class="apps" id="apps"></div>
+    <div class="meta"><span>运行中：<b id="wincount">0</b></span><span>程序：<b id="progcount">0</b></span></div>
+    <div class="hint">绿色圆点=窗口已在大屏打开；点图标启动，点右下角 × 关闭单个窗口。</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+// 经 fnOS 网关访问时页面在 /app/through-desktop 下，API 需带同样前缀。
+const BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
+let progs=[], windows=[];
+
+function toast(s){ $('msg').textContent=s; if(s)setTimeout(()=>{if($('msg').textContent===s)$('msg').textContent=''},3500) }
+async function api(path, body){
+  const o=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
+  const r=await fetch(BASE+path,o); return r.json();
+}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function cls(p){
+  const s=(p.id+' '+p.name+' '+p.target).toLowerCase();
+  if(/ra2|red.?alert|红警|game|游戏|战/.test(s))return 'game';
+  if(/kodi|影音|video|movie|播放|影视/.test(s))return 'kodi';
+  return '';
+}
+function glyph(p){
+  const c=cls(p);
+  if(c==='game')return '🎮';
+  if(c==='kodi')return '▶️';
+  if(p.type==='web')return '🌐';
+  return '▦';
+}
+function isRun(p){ return windows.some(w=>(w.url||'').indexOf(p.target)>=0) }
+
+function renderApps(){
+  const box=$('apps'); box.innerHTML='';
+  $('progcount').textContent=progs.length;
+  $('wincount').textContent=windows.filter(w=>w && w.url).length;
+  if(!progs.length){ box.innerHTML='<div class="hint" style="grid-column:1/-1">还没有程序。请到管理页「程序列表」添加。</div>'; return }
+  progs.forEach(p=>{
+    const run=isRun(p);
+    const el=document.createElement('div');
+    el.className='app'+(run?' run':'');
+    el.innerHTML=(run?'<span class="run-tag"></span>':'')+
+      '<div class="ic">'+glyph(p)+'</div><div class="nm">'+esc(p.name)+'</div>'+
+      (run?'<button class="mini-close" title="关闭窗口">×</button>':'');
+    el.querySelector('.ic').className='ic '+cls(p);
+    el.onclick=e=>{
+      if(e.target.classList.contains('mini-close')){ e.stopPropagation(); closeOne(p); return }
+      launch(p);
+    };
+    box.appendChild(el);
+  });
+}
+
+async function renderStatus(){
+  try{
+    const s=await api('/api/status');
+    progs=s.programs||[]; windows=s.windows||[];
+    const active=s.display&&s.display.service==='active';
+    $('dot').className='dot '+(active?'on':'');
+    $('svc').textContent=active?(s.display.cdp_ready?'大屏运行中':'浏览器启动中'):'大屏已关闭';
+    $('btnDisplay').disabled=active;
+    $('btnCloseDisplay').disabled=!active;
+    renderApps();
+  }catch(e){ toast('状态读取失败: '+e.message) }
+}
+
+async function refreshShot(){
+  try{
+    const r=await api('/api/screenshot');
+    if(!r.ok){ toast('画面获取失败: '+(r.error||'')); return }
+    const img=$('screen');
+    img.src='data:image/jpeg;base64,'+r.image;
+    img.style.display='block'; $('ph').style.display='none';
+    $('caption').textContent=r.program?('程序窗口 · '+shortUrl(r.url)):'桌面';
+  }catch(e){ toast('画面刷新失败: '+e.message) }
+}
+function shortUrl(u){ try{ const x=new URL(u); return x.hostname+':'+(x.port||80)+(x.pathname==='/'?'':x.pathname) }catch(e){ return u||'程序' } }
+
+async function launch(p){
+  toast('正在大屏打开「'+p.name+'」…');
+  const r=await api('/api/launch',{id:p.id});
+  toast(r.ok?('已在大屏打开「'+p.name+'」'):('启动失败: '+(r.error||'')));
+  setTimeout(()=>{renderStatus();refreshShot()},1200);
+}
+async function closeOne(p){
+  toast('正在关闭「'+p.name+'」…');
+  const r=await api('/api/close-window',{url:p.target});
+  toast(r.ok?'已关闭窗口':('关闭失败: '+(r.error||'')));
+  setTimeout(()=>{renderStatus();refreshShot()},800);
+}
+$('btnHome').onclick=async()=>{ toast('正在回到桌面…'); await api('/api/home',{}); setTimeout(()=>{renderStatus();refreshShot()},800) };
+$('btnDisplay').onclick=async()=>{ toast('正在打开大屏…'); const r=await api('/api/display/on',{}); toast(r.ok?'大屏已打开':'失败: '+(r.err||r.error||'')); setTimeout(()=>{renderStatus();refreshShot()},3500) };
+$('btnCloseDisplay').onclick=async()=>{ const r=await api('/api/display/off',{}); toast(r.ok?'大屏已关闭':'失败: '+(r.err||'')); setTimeout(renderStatus,1500) };
+$('btnRefresh').onclick=async()=>{ await refreshShot(); await renderStatus() };
+
+renderStatus(); refreshShot();
+setInterval(refreshShot,2000);
+setInterval(renderStatus,4000);
+</script>
+</body>
+</html>

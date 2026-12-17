@@ -1,0 +1,80 @@
+#!/bin/bash
+# 安装后初始化：装 chromium+weston、写 sudoers 白名单、生成配置、授权应用用户访问显示设备
+set -u
+fail() { echo "$1" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"; exit 1; }
+[ "$(id -u)" = "0" ] || fail "安装脚本需要 root 权限。"
+
+APP_USER="${TRIM_USERNAME:-through-desktop}"
+APP_GROUP="${TRIM_GROUPNAME:-$APP_USER}"
+APPDEST="${TRIM_APPDEST:-/vol1/@appcenter/through-desktop}"
+ETC="${TRIM_PKGETC:-/vol1/@appconf/through-desktop}"
+VAR="${TRIM_PKGVAR:-/vol1/@appdata/through-desktop}"
+HELPER="${APPDEST}/server/privhelper.py"
+LOG="${VAR}/install.log"
+mkdir -p "$ETC" "$VAR"
+: > "$LOG"
+say(){ echo "[$(date '+%H:%M:%S')] $*" >> "$LOG"; echo "$*"; }
+
+[ -f "$HELPER" ] || fail "应用文件不完整（缺 privhelper.py）。"
+chmod 0755 "$HELPER"
+
+# 1. 应用专属用户加入显示/音频/输入组
+say "配置应用用户 ${APP_USER} 的设备权限"
+for g in video render audio input; do
+  getent group "$g" >/dev/null 2>&1 && usermod -aG "$g" "$APP_USER" 2>/dev/null || true
+done
+
+# 2. sudoers 白名单：只允许该用户调用 privhelper.py
+say "写入受限特权授权"
+HELPER_REAL="$(readlink -f "$HELPER")"
+SUDOF="/etc/sudoers.d/through-desktop"
+cat > "$SUDOF" <<EOF
+# through-desktop: 仅允许应用专属用户调用受限特权助手
+${APP_USER} ALL=(root) NOPASSWD: /usr/bin/python3 ${HELPER_REAL} *
+EOF
+chmod 0440 "$SUDOF"
+if command -v visudo >/dev/null 2>&1; then
+  visudo -cf "$SUDOF" >/dev/null 2>&1 || { rm -f "$SUDOF"; fail "sudoers 规则校验失败，已回滚。"; }
+else
+  say "系统无 visudo，跳过 sudoers 语法校验（规则为单行 NOPASSWD，风险可控）"
+fi
+
+# 3. 安装 chromium + weston（通过受限助手，幂等）
+say "安装显示组件 chromium + weston（首次约需 1-3 分钟）"
+export DH_USER="$APP_USER" DH_GROUP="$APP_GROUP" DH_TARGET="$APPDEST" DH_VAR="$VAR"
+if ! /usr/bin/python3 "$HELPER" install-deps >> "$LOG" 2>&1; then
+  fail "chromium/weston 安装失败，请查看应用日志 install.log。"
+fi
+
+# 4. 用户数据目录（chromium profile、kodi home）
+# 大屏服务以 root 运行（DRM/VT 需要 root），工作目录与 chromium profile 在 /root/through-desktop
+mkdir -p /root/through-desktop /run/through-desktop-xdg 2>/dev/null || true
+chmod 700 /run/through-desktop-xdg 2>/dev/null || true
+for d in /var/lib/through-desktop /run/user/$(id -u "$APP_USER"); do
+  [ -d "$d" ] || mkdir -p "$d" 2>/dev/null || true
+done
+chown -R "${APP_USER}:${APP_GROUP}" /var/lib/through-desktop 2>/dev/null || true
+# 补齐 emoji/符号字体，让菜单卡片图标正常显示（缺失不影响功能）
+if ! fc-list 2>/dev/null | grep -qiE "noto color emoji|symbola"; then
+  apt-get install -y -qq fonts-noto-color-emoji fonts-symbola >> "$LOG" 2>&1 || true
+fi
+
+# 5. 生成默认配置（保留已有）
+CFG="${ETC}/config.json"
+if [ ! -f "$CFG" ]; then
+  cat > "$CFG" <<'EOF'
+{
+  "version": 1,
+  "programs": [],
+  "drm_card": "card1",
+  "cdp_port": 9222,
+  "autostart": false,
+  "current": null
+}
+EOF
+fi
+/usr/bin/python3 "$HELPER" write-unit >> "$LOG" 2>&1 || fail "写入 systemd 单元失败。"
+
+# 6. 开机自启开关：默认不启用，用户可在应用里打开
+say "初始化完成"
+exit 0

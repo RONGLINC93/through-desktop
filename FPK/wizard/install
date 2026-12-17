@@ -1,0 +1,26 @@
+[
+  {
+    "stepTitle": "显示输出",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "本应用把 NAS 的画面直接输出到已接好的显示器/电视。安装前请先确认 NAS 的 HDMI/DP 口已连接显示器。<br>应用自身走飞牛统一网关，不占用独立端口；下面的端口仅用于大屏内部菜单服务，一般保持默认即可。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_drm_card",
+        "label": "显示输出设备（DRM 节点）",
+        "initValue": "card1",
+        "rules": [
+          { "required": true, "message": "请填写 DRM 设备名，如 card1" }
+        ]
+      },
+      {
+        "type": "switch",
+        "field": "wizard_autostart",
+        "label": "开机自动打开大屏",
+        "initValue": "false"
+      }
+    ]
+  }
+]

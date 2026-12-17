@@ -1,0 +1,15 @@
+#!/bin/bash
+# 卸载前：关闭大屏，把显示器交还飞牛文本界面
+set -u
+systemctl stop through-desktop.service 2>/dev/null || true
+systemctl stop fnos-kodi.service 2>/dev/null || true
+# 停掉改名前的旧进程，避免它继续占用大屏与 8899 端口
+if command -v pkill >/dev/null 2>&1; then
+  pkill -f "/vol1/@appcenter/through-desktop/server/server.py" 2>/dev/null || true
+  pkill -f "/vol1/@appcenter/zhitong-desktop/server/server.py" 2>/dev/null || true
+  pkill -f "/vol1/@appcenter/through-desktop/server/display-start.sh" 2>/dev/null || true
+  pkill -f "/vol1/@appcenter/zhitong-desktop/server/display-start.sh" 2>/dev/null || true
+fi
+/bin/chvt 1 2>/dev/null || true
+systemctl --no-block start getty@tty1.service 2>/dev/null || true
+exit 0
