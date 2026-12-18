@@ -26,15 +26,17 @@
   .desktop{position:fixed;inset:0;z-index:1;transition:opacity .25s}
   .dicons{position:absolute;left:16px;top:16px;display:flex;flex-direction:column;gap:4px}
   .dicons.arranged{left:0;top:0;right:0;bottom:0;display:block}
+  .icon-drop-slot{position:fixed;z-index:2;display:none;width:88px;height:96px;border:1px dashed rgba(219,234,254,.85);
+    border-radius:6px;background:rgba(147,197,253,.12);pointer-events:none}
   .dicon{width:88px;padding:10px 4px 8px;border-radius:6px;display:flex;flex-direction:column;
-    align-items:center;gap:7px;cursor:pointer;user-select:none;color:#fff;
+    align-items:center;gap:7px;cursor:pointer;user-select:none;touch-action:none;color:#fff;
     text-shadow:0 1px 3px rgba(0,0,0,.8)}
   .dicon:hover{background:rgba(255,255,255,.10)}
   .dicon.sel{background:rgba(147,197,253,.28);outline:1px solid rgba(219,234,254,.85);outline-offset:-1px}
   .dicon:focus-visible{outline:1px solid #fff;outline-offset:-2px}
   .dicon .ic{width:46px;height:46px;display:flex;align-items:center;justify-content:center}
   .dicon .ic svg{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
-  .dicon .ic img{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .dicon .ic img{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));-webkit-user-drag:none}
   .dicon .lb{font-size:12px;line-height:1.25;text-align:center;max-width:84px}
   .dicon.flash{animation:diconFlash .7s ease}
   @keyframes diconFlash{0%,100%{background:transparent}30%{background:rgba(74,222,128,.35)}}
@@ -149,7 +151,9 @@
     display:flex;align-items:center;gap:2px}
   .tb-tray{position:absolute;right:14px;top:0;height:100%;display:flex;align-items:center;gap:10px}
   .tray-icons{display:flex;align-items:center;gap:8px}
-  .tray-icons svg{width:16px;height:16px;fill:#e8eef8}
+  .tray-icons svg{width:18px;height:18px;fill:#e8eef8}
+  #btnQuick svg{width:22px;height:22px}
+  #btnNotif svg{width:16px;height:16px}
   .tray-btn{width:28px;height:28px;border:0;background:none;padding:4px;border-radius:6px;cursor:pointer;
     display:flex;align-items:center;justify-content:center;color:#e8eef8}
   .tray-btn:hover{background:rgba(255,255,255,.12)}
@@ -175,8 +179,7 @@
   .cal-panel{right:14px;width:336px}
   .tray-panel::after{content:"";position:absolute;bottom:-6px;width:12px;height:12px;transform:rotate(45deg);
     background:rgba(24,26,30,.94);border-right:1px solid var(--stroke);border-bottom:1px solid var(--stroke)}
-  .wx-panel::after{left:26px}
-  .cal-panel::after{right:66px}
+  .wx-panel::after,.cal-panel::after{display:none}
   .net-panel{right:14px;width:300px}
   .net-panel::after{right:66px}
   .net-row{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px}
@@ -230,6 +233,7 @@
     display:flex;align-items:center;justify-content:center;position:relative;transition:.12s;color:var(--fg)}
   .tb-btn:hover,.tb-search:hover{background:rgba(255,255,255,.10)}
   .tb-search svg{width:19px;height:19px;fill:none;stroke:#e8eef8;stroke-width:2}
+  #btnTaskView svg{width:18px;height:18px}
   .tb-btn .ic{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center}
   .tb-btn .ic svg{width:22px;height:22px;fill:#fff}
   .tb-btn.active::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:3px;background:#7db3ff}
@@ -417,6 +421,7 @@
     </div>
   </div>
   <div class="selbox" id="selbox"></div>
+  <div class="icon-drop-slot" id="iconDropSlot"></div>
   <div class="dhint">按 开始 键 或 方向键 打开应用菜单 · 程序在窗口打开 · Esc 返回桌面</div>
 </div>
 
@@ -461,12 +466,12 @@
   <div class="tb-center" id="tbcenter"></div>
   <div class="tb-tray">
     <div class="tray-icons">
-      <button class="tray-btn" id="btnQuick" title="快速设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+      <button class="tray-btn" id="btnQuick" title="快速设置"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zM3 16h18v2H3z"/><circle cx="9" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></button>
       <button class="tray-btn" id="btnNet" title="网络"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0L12 18z"/></svg></button>
       <button class="tray-btn" id="btnSound" title="声音输出">
         <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7z"/></svg>
       </button>
-      <button class="tray-btn badge-btn" id="btnNotif" title="通知中心"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notif-badge hidden" id="notifBadge">0</span></button>
+      <button class="tray-btn badge-btn" id="btnNotif" title="通知中心"><svg viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 0-6 6v4l-2 3h16l-2-3V8a6 6 0 0 0-6-6zm-4 17a4 4 0 0 0 8 0z"/></svg><span class="notif-badge hidden" id="notifBadge">0</span></button>
       <span class="ime">中</span>
     </div>
     <div class="tb-clock" id="tbclock"><div class="t" id="tbtime">--:--</div><div class="d" id="tbdate">----</div></div>
@@ -579,7 +584,8 @@
   <div class="ci" data-act="desktop"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span id="ctxDesktopLabel">创建桌面图标</span></div>
   <div class="ci" data-act="props"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>属性</div>
   <div class="ci" data-act="pin"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6M12 14v7"/></svg><span id="ctxPinLabel">固定到开始</span></div>
-  <div class="ci" data-act="arrange"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>自动排列图标</div>
+  <div class="ci" data-act="tidy"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h16"/><path d="M17 9l3 3-3 3"/></svg>整理图标</div>
+  <div class="ci" data-act="arrange"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span id="ctxArrangeLabel">自动排列图标</span></div>
   <div class="sep"></div>
   <div class="ci danger" data-act="delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span id="ctxDeleteLabel">卸载</span></div>
   <div class="ci" data-act="refresh" style="display:none"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>刷新</div>
@@ -641,7 +647,8 @@ let lastWeather=null, locResultsData=[];
 let calY=new Date().getFullYear(), calM=new Date().getMonth();
 // extended shell state
 let startTab='pinned', cardsData=[], recentItems=[], notifItems=[], thumbEl=null;
-let snapTarget=null;
+let snapTarget=null, autoArrange=localStorage.getItem('td_autoarrange')==='1';
+const ICON_GRID=96, ICON_GRID_X=16, ICON_GRID_Y=16, ICON_W=88, ICON_H=96;
 const SYSTEM_ACTIONS=[
   {id:'__act_settings', name:'设置',    act:'settings',  kw:['设置','setting','settings']},
   {id:'__act_network',  name:'网络',    act:'network',   kw:['网络','network','wifi','wi-fi']},
@@ -1264,7 +1271,7 @@ function renderDeskIcons(){
     el.addEventListener('contextmenu',ev=>{ ev.preventDefault(); ev.stopPropagation(); showDeskCtx(ev.clientX,ev.clientY,d,idx,el) });
     wrap.appendChild(el);
   });
-  if(localStorage.getItem('td_icon_pos')) arrangeDesktopIcons(); else applyIconPositions();
+  applyIconPositions(); enableIconDrag();
 }
 
 /* ============ 程序右键菜单 ============ */
@@ -1277,8 +1284,8 @@ function ctxSetItems(show){
 }
 function ctxFullItems(){ ctxSetItems(['open','desktop','props','delete']) }
 function showBlankCtx(x,y){
-  // 桌面空白处右键：刷新 + 自动排列图标
-  ctxProg=null; ctxSetItems(['refresh','arrange']);
+  // 桌面空白处右键：刷新 + 整理图标 + 自动排列图标
+  ctxProg=null; ctxSetItems(['refresh','tidy','arrange']); updateArrangeLabel();
   const m=$('ctxmenu'); m.classList.add('open');
   const w=m.offsetWidth,h=m.offsetHeight;
   m.style.left=Math.max(4,Math.min(x,window.innerWidth-w-4))+'px';
@@ -1376,11 +1383,12 @@ function deleteProgram(p){
 $('ctxmenu').addEventListener('click',e=>{
   const item=e.target.closest('.ci'); if(!item)return;
   const act=item.dataset.act;
-  if(act!=='refresh' && act!=='arrange' && !ctxProg) return;
+  if(act!=='refresh' && act!=='tidy' && act!=='arrange' && !ctxProg) return;
   e.stopPropagation();
   const p=ctxProg;
   hideCtx();
-  if(act==='arrange'){ arrangeDesktopIcons() }
+  if(act==='arrange'){ toggleAutoArrange() }
+  else if(act==='tidy'){ arrangeDesktopIcons() }
   else if(act==='refresh'){
     load().then(()=>{
       document.querySelectorAll('.dicon').forEach(x=>{
@@ -1544,7 +1552,7 @@ document.querySelectorAll('.dicon').forEach(el=>{
     showSysCtx(ev.clientX,ev.clientY,sysIconProg(el));
   });
 });
-applyIconPositions();
+applyIconPositions(); enableIconDrag(); updateArrangeLabel();
 function sysIconKind(el){
   if(el.dataset.sys) return el.dataset.sys;
   if(el.dataset.trash) return 'trash';
@@ -1897,7 +1905,7 @@ function iconKey(el){ return el.dataset.desk!==undefined?('desk:'+el.dataset.des
 function applyIconPositions(){
   let saved=null;
   try{ saved=JSON.parse(localStorage.getItem('td_icon_pos')||'null') }catch(err){}
-  if(!Array.isArray(saved)) return;
+  if(!Array.isArray(saved)){ arrangeDesktopIcons(); return; }
   const wrap=document.querySelector('.dicons'); if(!wrap)return;
   wrap.classList.add('arranged');
   const map={}; saved.forEach(x=>{ if(x&&x.key) map[x.key]=x });
@@ -1905,18 +1913,169 @@ function applyIconPositions(){
     const p=map[iconKey(el)];
     if(p){ el.style.position='absolute'; el.style.left=Number(p.left)+'px'; el.style.top=Number(p.top)+'px' }
   });
+  dedupeIconPositions(); persistIconPositions();
 }
 function arrangeDesktopIcons(){
   const icons=Array.prototype.slice.call(document.querySelectorAll('.dicon'));
-  const rows=Math.max(1,Math.floor((window.innerHeight-100)/96));
+  const rows=Math.max(1,Math.floor((window.innerHeight-ICON_H-4)/ICON_GRID));
   const saved=icons.map((el,i)=>{
-    const left=16+Math.floor(i/rows)*96, top=16+(i%rows)*96;
+    const left=ICON_GRID_X+Math.floor(i/rows)*ICON_GRID, top=ICON_GRID_Y+(i%rows)*ICON_GRID;
     el.style.position='absolute'; el.style.left=left+'px'; el.style.top=top+'px';
     return {key:iconKey(el),left:left,top:top};
   });
   const wrap=document.querySelector('.dicons');
   if(wrap) wrap.classList.add('arranged');
   localStorage.setItem('td_icon_pos',JSON.stringify(saved));
+}
+function updateArrangeLabel(){
+  const el=$('ctxArrangeLabel');
+  if(el) el.textContent=(autoArrange?'✓ ':'')+'自动排列图标';
+}
+function persistIconPositions(){
+  const arr=Array.prototype.slice.call(document.querySelectorAll('.dicon')).map(el=>{
+    const r=el.getBoundingClientRect();
+    return {key:iconKey(el),left:Math.round(r.left),top:Math.round(r.top)};
+  });
+  localStorage.setItem('td_icon_pos',JSON.stringify(arr));
+}
+function snapIconXY(left,top){
+  const maxCol=Math.max(0,Math.floor((window.innerWidth-ICON_W-ICON_GRID_X)/ICON_GRID));
+  const maxRow=Math.max(0,Math.floor((window.innerHeight-ICON_H-4-ICON_GRID_Y)/ICON_GRID));
+  const col=Math.min(maxCol,Math.max(0,Math.round((left-ICON_GRID_X)/ICON_GRID)));
+  const row=Math.min(maxRow,Math.max(0,Math.round((top-ICON_GRID_Y)/ICON_GRID)));
+  return {left:ICON_GRID_X+col*ICON_GRID, top:ICON_GRID_Y+row*ICON_GRID};
+}
+function sameCell(a,b){ return a.left===b.left && a.top===b.top }
+function iconCell(el){ const r=el.getBoundingClientRect(); return snapIconXY(r.left,r.top) }
+function dedupeIconPositions(){
+  const icons=Array.prototype.slice.call(document.querySelectorAll('.dicon'));
+  const wrap=document.querySelector('.dicons'); if(wrap) wrap.classList.add('arranged');
+  const maxCol=Math.max(0,Math.floor((window.innerWidth-ICON_W-ICON_GRID_X)/ICON_GRID));
+  const maxRow=Math.max(0,Math.floor((window.innerHeight-ICON_H-4-ICON_GRID_Y)/ICON_GRID));
+  const used=new Set();
+  icons.forEach(el=>{
+    let p=iconCell(el), key=p.left+','+p.top;
+    if(used.has(key)){
+      let found=false;
+      for(let col=0;col<=maxCol&&!found;col++){
+        for(let row=0;row<=maxRow;row++){
+          const q={left:ICON_GRID_X+col*ICON_GRID, top:ICON_GRID_Y+row*ICON_GRID}, k=q.left+','+q.top;
+          if(!used.has(k)){ p=q; key=k; found=true; break }
+        }
+      }
+    }
+    el.style.position='absolute'; el.style.left=p.left+'px'; el.style.top=p.top+'px';
+    used.add(key);
+  });
+}
+function cellKey(p){ return p.left+','+p.top }
+function gridBounds(){
+  return {
+    maxCol:Math.max(0,Math.floor((window.innerWidth-ICON_W-ICON_GRID_X)/ICON_GRID)),
+    maxRow:Math.max(0,Math.floor((window.innerHeight-ICON_H-4-ICON_GRID_Y)/ICON_GRID))
+  };
+}
+function gridCellAt(index){
+  const rows=Math.max(1,Math.floor((window.innerHeight-ICON_H-4)/ICON_GRID));
+  return {left:ICON_GRID_X+Math.floor(index/rows)*ICON_GRID, top:ICON_GRID_Y+(index%rows)*ICON_GRID};
+}
+function cellIndex(p){
+  const rows=Math.max(1,Math.floor((window.innerHeight-ICON_H-4)/ICON_GRID));
+  const col=Math.round((p.left-ICON_GRID_X)/ICON_GRID), row=Math.round((p.top-ICON_GRID_Y)/ICON_GRID);
+  return row+col*rows;
+}
+function cellBefore(a,b){ return a.left<b.left || (a.left===b.left && a.top<b.top) }
+function insertionIndex(pos,cells){
+  let i=0; cells.forEach(c=>{ if(cellBefore(c,pos)) i++ }); return i;
+}
+function placeIconOnDrop(dragEl,pos,baseItems){
+  const ordered=baseItems || Array.prototype.slice.call(document.querySelectorAll('.dicon')).map(el=>({el,cell:iconCell(el)})).sort((a,b)=>{
+    return a.cell.left-b.cell.left || a.cell.top-b.cell.top;
+  });
+  const els=ordered.map(x=>x.el), cells=ordered.map(x=>x.cell);
+  if(!cells.length || els.indexOf(dragEl)<0) return false;
+  const occupied=els.some((el,i)=>el!==dragEl && sameCell(cells[i],pos));
+  if(!occupied) return false;
+  const from=els.indexOf(dragEl);
+  const to=els.findIndex((el,i)=>el!==dragEl && sameCell(cells[i],pos));
+  if(to<0 || to===from) return false;
+  const byIdx=new Map(); cells.forEach((c,i)=>byIdx.set(cellIndex(c),els[i]));
+  const srcIdx=cellIndex(cells[from]), tgtIdx=cellIndex(cells[to]);
+  if(to>from){
+    let gap=-1;
+    for(let i=srcIdx+1;i<tgtIdx;i++){ if(!byIdx.has(i)){ gap=i; break } }
+    for(let i=(gap>=0?gap+1:srcIdx+1);i<=tgtIdx;i++){
+      const el=byIdx.get(i); if(el){ const c=gridCellAt(i-1); el.style.left=c.left+'px'; el.style.top=c.top+'px' }
+    }
+  }else{
+    let gap=-1;
+    for(let i=tgtIdx+1;i<srcIdx;i++){ if(!byIdx.has(i)){ gap=i; break } }
+    for(let i=tgtIdx;i<=(gap>=0?gap-1:srcIdx-1);i++){
+      const el=byIdx.get(i); if(el){ const c=gridCellAt(i+1); el.style.left=c.left+'px'; el.style.top=c.top+'px' }
+    }
+  }
+  dragEl.style.left=cells[to].left+'px'; dragEl.style.top=cells[to].top+'px';
+  return true;
+}
+function showIconDropSlot(pos){
+  const s=$('iconDropSlot'); if(!s)return;
+  s.style.display='block'; s.style.left=pos.left+'px'; s.style.top=pos.top+'px';
+}
+function hideIconDropSlot(){
+  const s=$('iconDropSlot'); if(s) s.style.display='none';
+}
+function enableIconDrag(){
+  document.querySelectorAll('.dicon').forEach(el=>{
+    if(el.__dragBound) return;
+    el.__dragBound=true;
+    el.querySelectorAll('img').forEach(img=>{ img.draggable=false });
+    el.addEventListener('pointerdown',e=>{
+      if(autoArrange || e.button!==0 || e.target.closest('.ctxmenu')) return;
+      const r=el.getBoundingClientRect(), wrap=document.querySelector('.dicons');
+      const baseItems=Array.prototype.slice.call(document.querySelectorAll('.dicon')).map(x=>({el:x,cell:iconCell(x)}))
+        .sort((a,b)=>a.cell.left-b.cell.left || a.cell.top-b.cell.top);
+      if(wrap) wrap.classList.add('arranged');
+      el.style.position='absolute'; el.style.left=r.left+'px'; el.style.top=r.top+'px';
+      const offx=e.clientX-r.left, offy=e.clientY-r.top;
+      const pid=e.pointerId;
+      const startPos=snapIconXY(r.left,r.top);
+      let moved=false, ended=false, dropPos=startPos;
+      try{ el.setPointerCapture(pid) }catch(err){}
+      const move=ev=>{
+        if(ev.pointerId!==pid || ended) return;
+        if(Math.abs(ev.clientX-e.clientX)+Math.abs(ev.clientY-e.clientY)>4) moved=true;
+        const left=Math.max(0,Math.min(window.innerWidth-ICON_W,ev.clientX-offx));
+        const top=Math.max(0,Math.min(window.innerHeight-ICON_H-4,ev.clientY-offy));
+        el.style.left=left+'px'; el.style.top=top+'px';
+        dropPos=snapIconXY(left,top); showIconDropSlot(dropPos);
+      };
+      const up=ev=>{
+        if(ended || (ev && ev.pointerId!==undefined && ev.pointerId!==pid)) return;
+        ended=true;
+        document.removeEventListener('pointermove',move);
+        document.removeEventListener('pointerup',up);
+        document.removeEventListener('pointercancel',up);
+        el.removeEventListener('lostpointercapture',up);
+        hideIconDropSlot();
+        try{ if(el.hasPointerCapture(pid)) el.releasePointerCapture(pid) }catch(err){}
+        if(moved){
+          if(!sameCell(startPos,dropPos)) placeIconOnDrop(el,dropPos,baseItems);
+          el.style.left=dropPos.left+'px'; el.style.top=dropPos.top+'px';
+          dedupeIconPositions(); persistIconPositions(); justDragged=true; setTimeout(()=>{ justDragged=false },80)
+        }
+      };
+      document.addEventListener('pointermove',move);
+      document.addEventListener('pointerup',up);
+      document.addEventListener('pointercancel',up);
+      el.addEventListener('lostpointercapture',up);
+    });
+  });
+}
+function toggleAutoArrange(){
+  autoArrange=!autoArrange;
+  localStorage.setItem('td_autoarrange',autoArrange?'1':'0');
+  updateArrangeLabel();
+  if(autoArrange) arrangeDesktopIcons();
 }
 (function initDesktopSelection(){
   const d=$('desktop'), box=$('selbox'); let start=null;
