@@ -29,6 +29,7 @@
     align-items:center;gap:7px;cursor:pointer;user-select:none;color:#fff;
     text-shadow:0 1px 3px rgba(0,0,0,.8)}
   .dicon:hover{background:rgba(255,255,255,.10)}
+  .dicon.sel{background:rgba(147,197,253,.28);outline:1px solid rgba(219,234,254,.85);outline-offset:-1px}
   .dicon:focus-visible{outline:1px solid #fff;outline-offset:-2px}
   .dicon .ic{width:46px;height:46px;display:flex;align-items:center;justify-content:center}
   .dicon .ic svg{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
@@ -74,7 +75,8 @@
     background:linear-gradient(135deg,#2563eb,#60a5fa);font-size:14px}
   .pw{display:flex;gap:6px}
   .pw button{width:38px;height:34px;border-radius:8px;border:1px solid var(--stroke);
-    background:rgba(255,255,255,.06);color:var(--fg);cursor:pointer;font-size:15px}
+    background:rgba(255,255,255,.06);color:var(--fg);cursor:pointer;font-size:15px;
+    display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
   .pw button:hover{background:rgba(255,255,255,.13)}
 
   /* --- Taskbar --- */
@@ -92,15 +94,15 @@
   .tray-icons .ime{font-size:12px;color:#e8eef8;line-height:1}
   .tb-clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
   .tb-clock .t{font-size:12px}
-  .tb-clock .d{font-size:11px;color:var(--mut)}
+  .tb-clock .d{font-size:12px;color:var(--mut)}
   .tb-btn,.tb-search{width:42px;height:42px;border-radius:7px;border:0;background:none;cursor:pointer;
     display:flex;align-items:center;justify-content:center;position:relative;transition:.12s;color:var(--fg)}
   .tb-btn:hover,.tb-search:hover{background:rgba(255,255,255,.10)}
   .tb-search svg{width:19px;height:19px;fill:none;stroke:#e8eef8;stroke-width:2}
   .tb-btn .ic{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center}
   .tb-btn .ic svg{width:22px;height:22px;fill:#fff}
-  .tb-btn.active::after{content:"";position:absolute;bottom:2px;width:14px;height:2px;border-radius:2px;background:#7db3ff}
-  .tb-btn .rundot{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80}
+  .tb-btn.active::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:18px;height:3px;border-radius:3px;background:#7db3ff}
+  .tb-btn .rundot{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:6px;height:3px;border-radius:3px;background:#7dd3fc}
   .win{width:21px;height:21px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;transform:rotate(-3deg)}
   .win i{background:#4cc2ff;border-radius:1px}
   .win i:nth-child(2){background:#3b82f6}.win i:nth-child(3){background:#2563eb}.win i:nth-child(4){background:#60a5fa}
@@ -122,6 +124,39 @@
   .sound-panel label{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:8px;margin-top:12px}
   .sound-panel label input[type=checkbox]{width:auto}
   .sound-panel .hint2{font-size:11px;color:var(--mut);opacity:.8;margin-top:8px;line-height:1.5}
+
+  /* --- Program window (embedded iframe, kiosk has no real WM) --- */
+  .appwin{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(1500px,96vw);height:calc(100vh - 92px);
+    background:#0f1115;border:1px solid var(--stroke);border-radius:12px;overflow:hidden;
+    box-shadow:0 30px 90px rgba(0,0,0,.7);display:flex;flex-direction:column}
+  .appwin.hidden{display:none}
+  .appwin .awbar{height:42px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;
+    background:#21242c;border-bottom:1px solid var(--stroke);cursor:move;touch-action:none;user-select:none}
+  .appwin .awbar .awbtn{cursor:pointer}
+  .appwin .awtitle{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .appwin .awbtn{height:28px;min-width:28px;padding:0 10px;border:1px solid var(--stroke);
+    border-radius:7px;background:rgba(255,255,255,.06);color:var(--fg);font-size:12px;cursor:pointer}
+  .appwin .awbtn:hover{background:rgba(255,255,255,.14)}
+  .appwin .awbtn.icon{padding:0 7px}
+  .appwin .awbtn.icon svg{width:14px;height:14px;display:block}
+  .appwin .awbtn.close:hover{background:#c0392b;border-color:#c0392b;color:#fff}
+  .appwin.focused{border-color:rgba(59,130,246,.7);box-shadow:0 30px 90px rgba(0,0,0,.85)}
+  .appwin.max .awbar{cursor:default}
+  .appwin .rs{position:absolute;z-index:2;touch-action:none}
+  .appwin .rs-n,.appwin .rs-s{left:12px;right:12px;height:5px;cursor:ns-resize}
+  .appwin .rs-n{top:0}
+  .appwin .rs-s{bottom:0}
+  .appwin .rs-w,.appwin .rs-e{top:12px;bottom:12px;width:5px;cursor:ew-resize}
+  .appwin .rs-w{left:0}
+  .appwin .rs-e{right:0}
+  .appwin .rs-nw,.appwin .rs-ne,.appwin .rs-sw,.appwin .rs-se{width:16px;height:16px}
+  .appwin .rs-nw{left:0;top:0;cursor:nwse-resize}
+  .appwin .rs-ne{right:0;top:0;cursor:nesw-resize}
+  .appwin .rs-sw{left:0;bottom:0;cursor:nesw-resize}
+  .appwin .rs-se{right:0;bottom:0;cursor:nwse-resize}
+  .appwin.max .rs{display:none}
+  .appwin iframe{flex:1;width:100%;border:0;background:#fff}
 </style>
 </head>
 <body>
@@ -151,8 +186,12 @@
       <div class="ic"><svg viewBox="0 0 48 48"><path d="M5 13a3 3 0 0 1 3-3h11l4 5h17a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#ffc44d" stroke="#ffe4a3" stroke-width="2"/><path d="M5 20h38v17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#ffa726"/></svg></div>
       <div class="lb">应用</div>
     </div>
+    <div class="dicon" data-browser="1">
+      <div class="ic"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#fff"/><circle cx="24" cy="24" r="20" fill="none" stroke="#e5e7eb" stroke-width="1"/><path d="M24 4a20 20 0 0 1 17.3 10H24a10 10 0 0 0-9.5 6.8L9.2 9.2A20 20 0 0 1 24 4z" fill="#ea4335"/><path d="M41.3 14A20 20 0 0 1 40 34L30.8 27.2A10 10 0 0 0 32.6 21a10 10 0 0 0-1.8-5.8L41.3 14z" fill="#fbbc05"/><path d="M40 34A20 20 0 0 1 9.2 39l8.6-7.5A10 10 0 0 0 24 34a10 10 0 0 0 6.8-2.7L40 34z" fill="#34a853"/><path d="M9.2 9.2l8.3 11.6A10 10 0 0 0 14.5 24c0 2.3.8 4.4 2.1 6.1L8 37.5A20 20 0 0 1 9.2 9.2z" fill="#4285f4"/><circle cx="24" cy="24" r="8" fill="#fff"/><circle cx="24" cy="24" r="8" fill="none" stroke="#cbd5e1" stroke-width="1"/><path d="M24 16v16M16 24h16" stroke="#94a3b8" stroke-width="1.2"/></svg></div>
+      <div class="lb">浏览器</div>
+    </div>
   </div>
-  <div class="dhint">按 开始 键 或 方向键 打开应用菜单 · 程序在新窗口打开 · Esc 返回桌面</div>
+  <div class="dhint">按 开始 键 或 方向键 打开应用菜单 · 程序在窗口打开 · Esc 返回桌面</div>
 </div>
 
 <div class="start" id="start">
@@ -165,7 +204,9 @@
   <div class="userbar">
     <div class="user"><div class="avatar">主</div><span>直通桌面</span></div>
     <div class="pw">
-      <button id="btnSoundMenu" title="声音输出">🔊</button>
+      <button id="btnSettings" title="设置">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9.1 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9.1a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.1 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+      </button>
       <button id="btnHome" title="关闭程序窗口 · 返回桌面">⌂</button>
       <button id="btnPower" title="关闭大屏">⏻</button>
     </div>
@@ -194,12 +235,17 @@
   <div class="hint2" id="soundHint">切换后立即生效，并随大屏启动自动恢复。</div>
 </div>
 
+<div id="winlayer"></div>
+
 <script>
 const G = {
   game:'<svg viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 5 5v1a4 4 0 0 1-7 2.6L14 15h-4l-1 1.6A4 4 0 0 1 2 14v-1a5 5 0 0 1 5-5Zm-.5 3a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm10.8 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8ZM7 10.2v2.6M5.7 11.5h2.6" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
   play:'<svg viewBox="0 0 24 24"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm6 3.5v7l6-3.5-6-3.5Z"/></svg>',
   globe:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3C9 6.2 9 17.8 12 21"/></svg>',
-  app:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>'
+  app:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>',
+  min:'<svg viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  max:'<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  restore:'<svg viewBox="0 0 24 24"><rect x="8" y="4" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="8" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
 };
 function iconFor(p){
   const s=(p.id+' '+p.name+' '+p.target).toLowerCase();
@@ -212,6 +258,7 @@ function iconFor(p){
 const $=id=>document.getElementById(id);
 const BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
 let progs=[], sel=0, open=false, cards=[], running=[], soundInfo=null;
+let wins=[], zTop=10, seq=0;
 
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function tick(){
@@ -251,14 +298,13 @@ function render(){
   se.className='tb-search'; se.title='搜索应用';
   se.innerHTML='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
   se.onclick=()=>setOpen(true); tb.appendChild(se);
-  list.slice(0,6).forEach((p,i)=>{
-    const ic=iconFor(p);
-    const isRun=running.some(w=>(w.url||'').indexOf(p.target)>=0);
+  wins.forEach(w=>{
     const b=document.createElement('button');
-    b.className='tb-btn'+(isRun?' active':'');
-    b.title=p.name+(isRun?'（运行中 · 点击关闭窗口）':'（点击在新窗口打开）');
-    b.innerHTML='<div class="ic" style="background:'+ic.bg+'">'+ic.g+'</div>'+(isRun?'<span class="rundot"></span>':'');
-    b.onclick=()=>{ if(isRun){closeAll()} else {sel=i;launch()} };
+    const ic=iconFor(w);
+    b.className='tb-btn'+(w.min?'':' active');
+    b.title=w.name+(w.min?'（已最小化 · 点击恢复）':'（点击最小化）');
+    b.innerHTML='<div class="ic" style="background:'+ic.bg+'">'+ic.g+'</div>'+(w.min?'':'<span class="rundot"></span>');
+    b.onclick=()=>{ if(w.min) restoreWin(w); else if(w.el.classList.contains('focused')) minimizeWin(w); else focusWin(w) };
     tb.appendChild(b);
   });
   select(Math.min(sel,Math.max(0,list.length-1)));
@@ -274,23 +320,157 @@ async function api(path,body){
   const r=await fetch(BASE+path,o); return r.json();
 }
 async function load(){
-  try{const s=await api('/api/status');progs=s.programs||[];running=s.windows||[];render()}
+  try{const s=await api('/api/status');progs=s.programs||[];render()}
   catch(e){$('pinned').innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>'}
 }
+function focusWin(w){
+  w.el.style.zIndex=++zTop;
+  wins.forEach(x=>x.el.classList.toggle('focused',x===w));
+}
+function openProg(p){
+  if(!p) return;
+  const exist=wins.find(w=>w.id===p.id);
+  if(exist){
+    if(exist.min) restoreWin(exist); else focusWin(exist);
+    setOpen(false); closeSound();
+    return exist;
+  }
+  const el=document.createElement('div');
+  el.className='appwin focused';
+  el.innerHTML='<div class="awbar">'+
+      '<span class="awtitle"></span>'+
+      '<button class="awbtn icon awmin" title="最小化到任务栏">'+G.min+'</button>'+
+      '<button class="awbtn icon awmax" title="最大化">'+G.max+'</button>'+
+      '<button class="awbtn close" title="关闭程序">✕</button>'+
+    '</div><iframe title="程序"></iframe>'+
+    '<div class="rs rs-n" data-rs="n"></div><div class="rs rs-s" data-rs="s"></div>'+
+    '<div class="rs rs-w" data-rs="w"></div><div class="rs rs-e" data-rs="e"></div>'+
+    '<div class="rs rs-nw" data-rs="nw"></div><div class="rs rs-ne" data-rs="ne"></div>'+
+    '<div class="rs rs-sw" data-rs="sw"></div><div class="rs rs-se" data-rs="se"></div>';
+  $('winlayer').appendChild(el);
+  el.style.transform='none';
+  const w={id:p.id, name:p.name||'程序', type:p.type, target:p.target||'about:blank', el,
+           frame:el.querySelector('iframe'), min:false, max:false, normal:null};
+  el.querySelector('.awtitle').textContent=w.name;
+  w.frame.src=w.target;
+  const off=(seq++%6)*28;
+  const maxX=Math.max(0,window.innerWidth-el.offsetWidth);
+  const maxY=Math.max(0,window.innerHeight-48-el.offsetHeight);
+  el.style.left=Math.max(0,Math.min(maxX,(window.innerWidth-el.offsetWidth)/2+off))+'px';
+  el.style.top=Math.max(0,Math.min(maxY,(window.innerHeight-48-el.offsetHeight)/2+off))+'px';
+  wins.push(w);
+  bindWin(w);
+  focusWin(w);
+  running.push({id:p.id,url:p.target});
+  setOpen(false); closeSound();
+  render();
+  return w;
+}
+function bindWin(w){
+  const el=w.el, bar=el.querySelector('.awbar');
+  let drag=null;
+  bar.querySelector('.awmin').onclick=e=>{ e.stopPropagation(); minimizeWin(w) };
+  bar.querySelector('.awmax').onclick=e=>{ e.stopPropagation(); toggleMaxWin(w) };
+  bar.querySelector('.close').onclick=e=>{ e.stopPropagation(); closeWin(w) };
+  bar.addEventListener('pointerdown',e=>{
+    focusWin(w);
+    if(e.target.closest('.awbtn')||w.max) return;
+    const r=el.getBoundingClientRect();
+    el.style.left=r.left+'px'; el.style.top=r.top+'px';
+    drag={x:e.clientX-r.left,y:e.clientY-r.top};
+    try{ bar.setPointerCapture(e.pointerId) }catch(err){}
+    e.preventDefault();
+  });
+  bar.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const maxX=Math.max(0,window.innerWidth-el.offsetWidth);
+    const maxY=Math.max(0,window.innerHeight-48-el.offsetHeight);
+    let x=e.clientX-drag.x, y=e.clientY-drag.y;
+    el.style.left=Math.max(0,Math.min(maxX,x))+'px';
+    el.style.top=Math.max(0,Math.min(maxY,y))+'px';
+  });
+  const end=e=>{ if(drag){ drag=null; try{ bar.releasePointerCapture(e.pointerId) }catch(err){} } };
+  bar.addEventListener('pointerup',end);
+  bar.addEventListener('pointercancel',end);
+  bar.addEventListener('dblclick',e=>{
+    if(e.target.closest('.awbtn')) return;
+    toggleMaxWin(w);
+  });
+  el.querySelectorAll('.rs').forEach(h=>{
+    h.addEventListener('pointerdown',e=>{
+      e.stopPropagation();
+      if(w.max) return;
+      const dir=h.dataset.rs, r=el.getBoundingClientRect();
+      const start={x:e.clientX,y:e.clientY,l:r.left,t:r.top,w:r.width,h:r.height};
+      try{ h.setPointerCapture(e.pointerId) }catch(err){}
+      e.preventDefault();
+      const move=ev=>{
+        const dx=ev.clientX-start.x, dy=ev.clientY-start.y;
+        const MINW=420, MINH=260;
+        let l=start.l,t=start.t,wid=start.w,hei=start.h;
+        if(dir.indexOf('e')>=0) wid=Math.max(MINW,Math.min(window.innerWidth-l,start.w+dx));
+        if(dir.indexOf('s')>=0) hei=Math.max(MINH,Math.min(window.innerHeight-48-t,start.h+dy));
+        if(dir.indexOf('w')>=0){
+          l=Math.max(0,Math.min(start.l+start.w-MINW,start.l+dx));
+          wid=start.w+(start.l-l);
+        }
+        if(dir.indexOf('n')>=0){
+          t=Math.max(0,Math.min(start.t+start.h-MINH,start.t+dy));
+          hei=start.h+(start.t-t);
+        }
+        el.style.left=l+'px'; el.style.top=t+'px';
+        el.style.width=wid+'px'; el.style.height=hei+'px';
+      };
+      const up=ev=>{
+        try{ h.releasePointerCapture(ev.pointerId) }catch(err){}
+        h.removeEventListener('pointermove',move);
+        h.removeEventListener('pointerup',up);
+        h.removeEventListener('pointercancel',up);
+      };
+      h.addEventListener('pointermove',move);
+      h.addEventListener('pointerup',up);
+      h.addEventListener('pointercancel',up);
+    });
+  });
+}
+function toggleMaxWin(w){
+  const el=w.el, btn=el.querySelector('.awmax');
+  if(w.max){
+    const n=w.normal;
+    if(n){el.style.left=n.left;el.style.top=n.top;el.style.width=n.width;el.style.height=n.height}
+    el.style.borderRadius=''; el.classList.remove('max'); w.max=false;
+    btn.innerHTML=G.max; btn.title='最大化';
+  }else{
+    w.normal={left:el.style.left,top:el.style.top,width:el.style.width,height:el.style.height};
+    el.style.left='0px'; el.style.top='0px';
+    el.style.width='100vw'; el.style.height='calc(100vh - 48px)'; el.style.borderRadius='0';
+    el.classList.add('max'); w.max=true;
+    btn.innerHTML=G.restore; btn.title='还原';
+  }
+  focusWin(w);
+}
+function minimizeWin(w){ w.min=true; w.el.classList.add('hidden'); render() }
+function restoreWin(w){ w.min=false; w.el.classList.remove('hidden'); focusWin(w); render() }
+function closeWin(w){
+  w.frame.src='about:blank';
+  w.el.remove();
+  wins=wins.filter(x=>x!==w);
+  const i=running.findIndex(x=>x.id===w.id&&x.url===w.target);
+  if(i>=0) running.splice(i,1);
+  render();
+}
+function closeAll(){ wins.slice().forEach(closeWin) }
 async function launch(){
   const list=visibleProgs(); if(!list.length)return;
-  const c=cards[sel]; if(c)c.style.opacity='.5';
-  const r=await api('/api/launch',{id:list[sel].id});
-  if(c)c.style.opacity='';
-  if(!r.ok){alert('启动失败：'+(r.error||''));return}
-  // Program opened in its own window; collapse the start menu so the desktop
-  // (and the new window on top of it) is what the user sees.
-  setOpen(false);
-  setTimeout(load,600);
-}
-async function closeAll(){
-  await api('/api/close-windows',{});
-  running=[]; render();
+  // Programs run inside an embedded iframe on the desktop (kiosk has no WM),
+  // instead of opening a separate Chromium window.
+  if(list[sel].type==='native'){
+    // native programs (kodi etc.) still need the backend launcher
+    const r=await api('/api/launch',{id:list[sel].id});
+    if(!r.ok){alert('启动失败：'+(r.error||''));return}
+    setOpen(false); return;
+  }
+  openProg(list[sel]);
 }
 function setOpen(v){
   open=v;
@@ -299,6 +479,12 @@ function setOpen(v){
   if(open)setTimeout(()=>select(sel),30);
 }
 function toggleStart(){setOpen(!open)}
+
+// --- Browser shortcut: open the browser page inside the embedded overlay ---
+function openBrowser(){
+  openProg({ id:'__browser__', name:'浏览器', type:'web',
+             target:location.origin+BASE+'/browser.html' });
+}
 
 function currentSink(){ return (soundInfo&&soundInfo.selected&&soundInfo.selected.sink) || (soundInfo&&soundInfo.default_sink) || '' }
 async function loadAudio(){
@@ -327,16 +513,26 @@ async function loadAudio(){
 function openSound(){ $('soundPanel').classList.remove('hidden'); loadAudio() }
 function closeSound(){ $('soundPanel').classList.add('hidden') }
 $('btnSound').onclick=e=>{ e.stopPropagation(); $('soundPanel').classList.contains('hidden')?openSound():closeSound() };
-$('btnSoundMenu').onclick=e=>{ e.stopPropagation(); setOpen(false); openSound() };
 $('soundVolume').oninput=e=>{ $('soundVolText').textContent=e.target.value+'%' };
 $('soundVolume').onchange=async e=>{ await api('/api/audio',{action:'volume',sink:currentSink(),volume:+e.target.value}) };
 $('soundMute').onchange=async e=>{ await api('/api/audio',{action:'mute',sink:currentSink(),mute:e.target.checked}) };
 document.addEventListener('click',e=>{
-  if(!e.target.closest('#soundPanel') && !e.target.closest('#btnSound') && !e.target.closest('#btnSoundMenu')) closeSound();
+  const t=e.target;
+  if(!t.closest('#soundPanel') && !t.closest('#btnSound')) closeSound();
+  if(!t.closest('.dicon')) document.querySelectorAll('.dicon.sel').forEach(x=>x.classList.remove('sel'));
+  if(open && !t.closest('#start') && !t.closest('.taskbar') && !t.closest('#soundPanel')) setOpen(false);
 });
 
 document.addEventListener('keydown',e=>{
   const k=e.key;
+  // Windows are open: Esc/Back closes the topmost one; other keys go to the iframe itself.
+  if(wins.length){
+    if(['Escape','Backspace','GoBack'].includes(k)){
+      const w=wins.filter(x=>!x.min).slice(-1)[0]||wins[wins.length-1];
+      if(w) closeWin(w); e.preventDefault();
+    }
+    return;
+  }
   if(!$('soundPanel').classList.contains('hidden')){
     if(k==='Escape'||k==='Backspace'){ closeSound(); e.preventDefault() }
     else if(k==='ArrowLeft'||k==='ArrowRight'){
@@ -359,9 +555,22 @@ document.addEventListener('keydown',e=>{
 });
 $('searchInput').addEventListener('input',()=>{sel=0;render()});
 $('searchInput').addEventListener('focus',e=>e.target.blur());
-document.querySelectorAll('.dicon[data-open]').forEach(el=>el.onclick=()=>setOpen(true));
-$('btnHome').onclick=async()=>{await api('/api/home',{});setTimeout(load,300)};
+document.querySelectorAll('.dicon').forEach(el=>{
+  el.onclick=e=>{ e.stopPropagation();
+    document.querySelectorAll('.dicon').forEach(x=>x.classList.remove('sel'));
+    el.classList.add('sel');
+  };
+  el.ondblclick=e=>{ e.stopPropagation(); el.classList.remove('sel');
+    if(el.dataset.browser) openBrowser(); else setOpen(true);
+  };
+});
+$('btnHome').onclick=async()=>{ if(wins.length)closeAll(); else await api('/api/home',{}); setTimeout(load,300) };
 $('btnPower').onclick=async()=>{await api('/api/display/off',{})};
+$('btnSettings').onclick=e=>{
+  e.stopPropagation(); setOpen(false);
+  openProg({ id:'__settings__', name:'设置', type:'web',
+             target:location.origin+BASE+'/' });
+};
 
 setOpen(false);
 load();

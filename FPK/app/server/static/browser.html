@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浏览器</title>
+<style>
+  :root{ --bg:#0f1115; --card:#1a1d24; --line:#2a2e38; --fg:#e8eaed; --mut:#9aa0ab; --acc:#4f8cff; }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.5 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  #app{display:flex;flex-direction:column;height:100vh}
+
+  /* tab strip */
+  .tabs{display:flex;align-items:center;gap:4px;padding:7px 10px 0;background:#101319;flex:none;overflow-x:auto}
+  .tab{display:flex;align-items:center;gap:7px;max-width:190px;min-width:110px;height:34px;padding:0 8px 0 12px;
+    border-radius:9px 9px 0 0;background:#191d25;color:var(--mut);font-size:12px;cursor:pointer;
+    white-space:nowrap;user-select:none;flex:none}
+  .tab.active{background:#21262f;color:var(--fg)}
+  .tab .tt{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .tab .tx{width:18px;height:18px;line-height:16px;text-align:center;border-radius:5px;color:var(--mut);flex:none}
+  .tab .tx:hover{background:#3a2024;color:#ff8a8a}
+  .tabadd{width:30px;height:30px;flex:none;border:0;border-radius:8px;background:none;color:var(--mut);
+    font-size:20px;cursor:pointer}
+  .tabadd:hover{background:#22262f;color:var(--fg)}
+
+  /* toolbar */
+  .bar{display:flex;align-items:center;gap:7px;padding:8px 12px;background:#21262f;
+    border-bottom:1px solid var(--line);flex:none}
+  .nav{width:34px;height:34px;flex:none;border:0;border-radius:8px;background:none;color:var(--fg);
+    font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .nav:hover{background:rgba(255,255,255,.08)}
+  .nav:disabled{opacity:.32;cursor:default}
+  .nav:disabled:hover{background:none}
+  .addr{flex:1;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;min-width:120px;
+    background:#0d1016;border:1px solid var(--line);border-radius:18px;position:relative}
+  .addr:focus-within{border-color:var(--acc)}
+  .addr svg{width:15px;height:15px;fill:none;stroke:var(--mut);stroke-width:2;flex:none}
+  .addr input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--fg);font-size:13px}
+  .addr input::placeholder{color:#6b7280}
+  .bar .go{height:34px;padding:0 16px;flex:none;border:0;border-radius:8px;background:var(--acc);
+    color:#fff;font-size:13px;font-weight:500;cursor:pointer}
+
+  /* history popup */
+  .histpop{position:absolute;right:0;top:44px;width:min(420px,90vw);max-height:60vh;overflow:auto;
+    background:#1a1d24;border:1px solid var(--line);border-radius:12px;padding:10px;
+    box-shadow:0 20px 50px rgba(0,0,0,.6);z-index:20;display:none}
+  .histpop.on{display:block}
+  .histpop h4{font-size:12px;color:var(--mut);margin:4px 8px 8px;font-weight:600}
+  .hrow{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;cursor:pointer;font-size:12px}
+  .hrow:hover{background:rgba(255,255,255,.07)}
+  .hrow .ht{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav-del{margin-left:auto;width:20px;height:20px;border:0;border-radius:5px;background:#3a2024;
+    color:#ff8a8a;font-size:12px;cursor:pointer;flex:none}
+  .hrow .tm{color:var(--mut);font-size:11px;flex:none}
+
+  /* content */
+  .stage{flex:1;position:relative;background:#fff;overflow:hidden}
+  .pane{position:absolute;inset:0;display:none}
+  .pane.on{display:block}
+  .tabframe{width:100%;height:100%;border:0;background:#fff}
+  .home{position:absolute;inset:0;overflow:auto;background:
+    radial-gradient(80% 60% at 50% 0%,#1c2740 0%,var(--bg) 70%)}
+  .home.hidden{display:none}
+  .hero{max-width:960px;margin:0 auto;padding:52px 24px 26px;text-align:center}
+  .hero h2{font-size:22px;margin:0 0 6px;font-weight:600}
+  .hero p{margin:0;color:var(--mut);font-size:13px}
+  .search{max-width:640px;margin:22px auto 0;display:flex;gap:8px}
+  .search input{flex:1;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);
+    background:#0d1016;color:var(--fg);font-size:14px;outline:0}
+  .search input:focus{border-color:var(--acc)}
+  .search button{height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--acc);
+    color:#fff;font-size:14px;cursor:pointer}
+  .bookmarks{max-width:960px;margin:10px auto 50px;padding:0 24px;
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:16px}
+  .bm{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 6px;
+    border-radius:14px;cursor:pointer;user-select:none;transition:.12s}
+  .bm:hover{background:#1a1d24}
+  .bm .ico{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;
+    justify-content:center;font-size:22px;font-weight:700;color:#fff;
+    box-shadow:0 6px 16px rgba(0,0,0,.3)}
+  .bm .nm{font-size:13px;color:var(--fg)}
+  .tip{max-width:960px;margin:0 auto;padding:0 24px 40px;color:var(--mut);font-size:12px;text-align:center}
+  .history{position:absolute;right:12px;top:8px;width:min(420px,92vw);max-height:70%;overflow:auto;
+    background:rgba(24,28,36,.97);border:1px solid var(--line);border-radius:12px;padding:14px;
+    box-shadow:0 16px 44px rgba(0,0,0,.5);z-index:9}
+  .history.hidden{display:none}
+  .history h3{font-size:13px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+  .history h3 span{font-size:11px;color:var(--mut);font-weight:400;cursor:pointer}
+  .hrow{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+  .hrow:hover{background:rgba(255,255,255,.07)}
+  .hrow .u{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hrow .t{font-size:11px;color:var(--mut);margin-top:2px}
+  .hrow.empty{cursor:default;color:var(--mut)}
+  .note{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);
+    background:rgba(0,0,0,.85);color:#ffd88a;padding:8px 16px;border-radius:18px;
+    font-size:12px;display:none;z-index:10;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="tabs" id="tabs"></div>
+  <div class="bar">
+    <button class="nav" id="btnBack" title="后退">←</button>
+    <button class="nav" id="btnFwd" title="前进">→</button>
+    <button class="nav" id="btnReload" title="刷新">⟳</button>
+    <button class="nav" id="btnHome" title="主页">⌂</button>
+    <div class="addr">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="addr" type="text" placeholder="输入网址，如 www.baidu.com" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="nav" id="btnHist" title="历史">◷</button>
+    <button class="nav" id="btnGo" title="前往" style="background:var(--acc);width:auto;padding:0 14px;font-size:13px">前往</button>
+  </div>
+  <div class="stage" id="stage">
+    <div class="home" id="home">
+      <div class="hero">
+        <h2>直通桌面 · 浏览器</h2>
+        <p>在地址栏输入网址，或点击下方常用网站</p>
+        <div class="search">
+          <input id="search" type="text" placeholder="搜索或输入网址" autocomplete="off">
+          <button id="btnSearch">打开</button>
+        </div>
+      </div>
+      <div class="bookmarks" id="bookmarks"></div>
+      <div class="tip">网址在当前标签内打开；部分网站不允许被嵌入，将无法在此显示。</div>
+    </div>
+    <div class="history hidden" id="history">
+      <h3>历史记录 <span id="histClear">清空</span></h3>
+      <div id="histList"></div>
+    </div>
+    <div class="note" id="note"></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
+
+const SITES=[
+  {name:'百度',   url:'https://www.baidu.com',        letter:'百', bg:'#2932e1'},
+  {name:'必应',   url:'https://www.bing.com',         letter:'必', bg:'#00809d'},
+  {name:'谷歌',   url:'https://www.google.com',       letter:'G', bg:'#ea4335'},
+  {name:'哔哩哔哩', url:'https://www.bilibili.com',    letter:'B', bg:'#fb7299'},
+  {name:'知乎',   url:'https://www.zhihu.com',        letter:'知', bg:'#056de8'},
+  {name:'新浪',   url:'https://www.sina.com.cn',      letter:'新', bg:'#e6162d'},
+  {name:'腾讯网', url:'https://www.qq.com',           letter:'腾', bg:'#12b7f5'},
+  {name:'网易',   url:'https://www.163.com',          letter:'网', bg:'#e60012'},
+];
+
+// tabs: [{id, frame, url, title, hist:[], hi}]
+let tabs=[], active=0, seq=0;
+const HIST_KEY='td_browser_hist';
+
+function normalize(v){
+  v=(v||'').trim();
+  if(!v) return '';
+  if(!/^https?:\/\//i.test(v)) v='http://'+v;
+  return v;
+}
+function note(msg){
+  $('note').textContent=msg; $('note').style.display='block';
+  clearTimeout(note._t); note._t=setTimeout(()=>$('note').style.display='none',3500);
+}
+function dispUrl(u){ try{ const x=new URL(u); return x.hostname+(x.pathname==='/'?'':x.pathname) }catch(e){ return u } }
+
+function loadHist(){ try{ return JSON.parse(localStorage.getItem(HIST_KEY)||'[]') }catch(e){ return [] } }
+function saveHist(list){ try{ localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0,60))) }catch(e){} }
+function addHist(url){
+  let h=loadHist().filter(x=>x.url!==url);
+  h.unshift({url, t:Date.now()}); saveHist(h);
+}
+
+function renderTabs(){
+  const box=$('tabs'); box.innerHTML='';
+  tabs.forEach((tb,i)=>{
+    const el=document.createElement('div');
+    el.className='tab'+(i===active?' active':'');
+    el.innerHTML='<span class="tt">'+(tb.title||'新标签页')+'</span><span class="tx">×</span>';
+    el.querySelector('.tt').onclick=()=>switchTab(i);
+    el.querySelector('.tx').onclick=e=>{ e.stopPropagation(); closeTab(i) };
+    box.appendChild(el);
+  });
+  const add=document.createElement('button'); add.className='tabadd'; add.title='新建标签'; add.textContent='+';
+  add.onclick=()=>newTab(); box.appendChild(add);
+}
+function newTab(url){
+  const tb={ id:++seq, frame:null, url:'', title:'', hist:[], hi:-1 };
+  const f=document.createElement('iframe'); f.title='网页'; f.className='pane tabframe'; f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
+  tb.frame=f;
+  attachFrame(tb,f);
+  document.getElementById('stage').insertBefore(f, $('home'));
+  tabs.push(tb); active=tabs.length-1;
+  if(url) navIn(tb,url); else showHome(tb);
+  renderTabs();
+  return tb;
+}
+function closeTab(i){
+  if(tabs.length<=1){ const tb=tabs[0]; tb.frame.remove(); tabs=[]; newTab(); return }
+  tabs[i].frame.remove(); tabs.splice(i,1);
+  if(active>=tabs.length) active=tabs.length-1;
+  applyTab(); renderTabs();
+}
+function switchTab(i){ active=i; applyTab(); renderTabs() }
+function applyTab(){
+  tabs.forEach((tb,i)=>tb.frame.classList.toggle('on', i===active && !!tb.url));
+  const tb=tabs[active];
+  if(tb && tb.url) $('home').classList.add('hidden');
+  else $('home').classList.remove('hidden');
+  $('addr').value = (tb && tb.url) || '';
+  updateNav();
+}
+function updateNav(){
+  const tb=tabs[active]; if(!tb){ $('btnBack').disabled=$('btnFwd').disabled=true; return }
+  $('btnBack').disabled = tb.hi<=0;
+  $('btnFwd').disabled = tb.hi>=tb.hist.length-1;
+}
+function showHome(tb){
+  tb.url=''; tb.title=''; tb.frame.classList.remove('on'); tb.frame.src='about:blank';
+  $('home').classList.remove('hidden'); $('addr').value=''; updateNav(); renderTabs();
+}
+
+function attachFrame(tb,f){
+  f.addEventListener('load',()=>{
+    if(tb!==tabs[active]) return;
+    let loc=''; try{ loc=f.contentWindow.location.href }catch(e){}
+    // Cross-origin pages do not expose location here; that is normal, not a failure.
+    // Let the iframe show whatever the site returns, without spawning an external window.
+    tb.pending='';
+    if(loc && loc!=='about:blank'){ tb.title=dispUrl(loc); renderTabs() }
+  });
+}
+async function navIn(tb,v){
+  const url=normalize(v);
+  if(!url){ note('请输入网址'); return }
+  tb.hist=tb.hist.slice(0,tb.hi+1);
+  tb.hist.push(url); tb.hi=tb.hist.length-1;
+  tb.url=url; tb.title=dispUrl(url); tb.pending=url;
+  $('addr').value=url; addHist(url);
+  tb.frame.src=url; tb.frame.classList.add('on');
+  $('home').classList.add('hidden');
+  renderTabs(); updateNav();
+}
+function navigate(v){ if(tabs[active]) navIn(tabs[active],v) }
+function goBack(){
+  const tb=tabs[active]; if(!tb||tb.hi<=0) return;
+  tb.hi--; const u=tb.hist[tb.hi];
+  tb.url=u; tb.title=dispUrl(u); tb.pending='';
+  tb.frame.src=u; tb.frame.classList.add('on'); $('home').classList.add('hidden');
+  $('addr').value=u; renderTabs(); updateNav();
+}
+function goFwd(){
+  const tb=tabs[active]; if(!tb||tb.hi>=tb.hist.length-1) return;
+  tb.hi++; const u=tb.hist[tb.hi];
+  tb.url=u; tb.title=dispUrl(u); tb.pending='';
+  tb.frame.src=u; tb.frame.classList.add('on'); $('home').classList.add('hidden');
+  $('addr').value=u; renderTabs(); updateNav();
+}
+function reload(){ const tb=tabs[active]; if(tb&&tb.url){ tb.pending=''; tb.frame.src=tb.url } }
+function renderHist(){
+  const list=loadHist(), box=$('histList'); box.innerHTML='';
+  if(!list.length){ box.innerHTML='<div class="hrow empty">暂无历史记录</div>'; return }
+  list.forEach(x=>{
+    const el=document.createElement('div'); el.className='hrow';
+    const d=new Date(x.t);
+    el.innerHTML='<div class="u">'+esc(x.url)+'</div><div class="t">'+
+      (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'</div>';
+    el.onclick=()=>{ navigate(x.url); $('history').classList.add('hidden') };
+    box.appendChild(el);
+  });
+}
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+function renderBookmarks(){
+  const box=$('bookmarks'); box.innerHTML='';
+  SITES.forEach(s=>{
+    const el=document.createElement('div'); el.className='bm';
+    el.innerHTML='<div class="ico" style="background:'+s.bg+'">'+s.letter+'</div><div class="nm">'+s.name+'</div>';
+    el.onclick=()=>navigate(s.url); box.appendChild(el);
+  });
+}
+$('btnGo').onclick=()=>navigate($('addr').value);
+$('addr').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); navigate($('addr').value) } });
+$('btnSearch').onclick=()=>navigate($('search').value);
+$('search').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); navigate($('search').value) } });
+$('btnBack').onclick=goBack; $('btnFwd').onclick=goFwd;
+$('btnReload').onclick=reload; $('btnHome').onclick=()=>showHome(tabs[active]);
+$('btnHist').onclick=e=>{ e.stopPropagation(); const h=$('history'); if(h.classList.contains('hidden')){ renderHist(); h.classList.remove('hidden') } else h.classList.add('hidden') };
+$('histClear').onclick=e=>{ e.stopPropagation(); saveHist([]); renderHist() };
+document.addEventListener('click',e=>{ if(!e.target.closest('#history') && !e.target.closest('#btnHist')) $('history').classList.add('hidden') });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('history').classList.add('hidden') });
+
+renderBookmarks();
+newTab();
+</script>
+</body>
+</html>

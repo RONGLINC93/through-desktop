@@ -256,6 +256,51 @@ def api_close_window(payload):
         return {"ok": False, "error": str(e)}
 
 
+def api_window(payload):
+    """Control the current program window: maximize / restore / minimize.
+
+    'minimize' on this kiosk stack means closing the program window and
+    returning to the desktop (system windowState=minimized is unreliable here
+    and breaks the preview capture).
+    """
+    cfg = load_cfg()
+    action = str(payload.get("action") or "")
+    try:
+        if action == "minimize":
+            closed = wsclient.cdp_close_windows(cfg.get("cdp_port", CDP_PORT))
+            cfg["current"] = None
+            save_cfg(cfg)
+            return {"ok": True, "action": "minimize", "closed": len(closed)}
+        if action in ("maximize", "restore"):
+            r = wsclient.cdp_window_state(action, cfg.get("cdp_port", CDP_PORT))
+            return {"ok": True, "action": action, "bounds": r.get("bounds")}
+        return {"ok": False, "error": "unknown window action"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_open_url(payload):
+    """Open an arbitrary http(s) URL in a new window (desktop browser shortcut)."""
+    cfg = load_cfg()
+    url = str(payload.get("url") or "").strip()
+    try:
+        parts = urllib.parse.urlparse(url)
+    except Exception:
+        parts = None
+    if not parts or parts.scheme not in ("http", "https") or not parts.netloc:
+        return {"ok": False, "error": "请输入有效的 http/https 网址"}
+    if service_active() != "active":
+        r = sudo("display-on")
+        if not r.get("ok"):
+            return r
+        time.sleep(4)
+    try:
+        wsclient.cdp_open_window(url, cfg.get("cdp_port", CDP_PORT))
+        return {"ok": True, "url": url}
+    except Exception as e:
+        return {"ok": False, "error": "打开失败: %s" % e}
+
+
 def api_screenshot():
     """JPEG (base64) of what the big screen is currently showing.
 
@@ -550,6 +595,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, api_close_windows())
             if path == "/api/close-window":
                 return self._send(200, api_close_window(payload))
+            if path == "/api/window":
+                return self._send(200, api_window(payload))
+            if path == "/api/open-url":
+                return self._send(200, api_open_url(payload))
             if path == "/api/display/on":
                 return self._send(200, sudo("display-on"))
             if path == "/api/display/off":

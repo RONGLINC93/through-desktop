@@ -270,6 +270,42 @@ def cdp_close_window(url_part, port=9222):
         bw.close()
 
 
+def cdp_window_state(action, port=9222):
+    """Maximize or restore the current program window.
+
+    Only 'maximize' and 'restore' are supported: the kiosk/Weston stack does
+    not implement a reliable system 'minimized' state (capturing a minimized
+    window times out and restore is inconsistent). 'minimize' is therefore
+    handled by the caller as "close window / back to desktop".
+
+    Returns a dict with ok, action and the resulting bounds.
+    """
+    action = str(action or "")
+    if action not in ("maximize", "restore"):
+        raise WsError("unsupported window action: %s" % action)
+    target, is_program = pick_target(port)
+    if not target or not is_program:
+        raise WsError("no program window")
+    tid = target.get("id")
+    bw = cdp_browser(port, timeout=10)
+    try:
+        w = bw.command("Browser.getWindowForTarget",
+                       {"targetId": tid}, msg_id=1, timeout=8)
+        res = w.get("result") or {}
+        wid = res.get("windowId")
+        if wid is None:
+            raise WsError("no window id for program target")
+        bw.command("Browser.setWindowBounds",
+                   {"windowId": wid,
+                    "bounds": {"windowState": "maximized" if action == "maximize" else "normal"}},
+                   msg_id=2, timeout=8)
+        b = bw.command("Browser.getWindowBounds",
+                       {"windowId": wid}, msg_id=3, timeout=8)
+        return {"ok": True, "action": action, "bounds": (b.get("result") or {}).get("bounds") or {}}
+    finally:
+        bw.close()
+
+
 def pick_target(port=9222, prefer_program=True):
     """The same target the preview captures: program window if open, else desktop."""
     targets = [t for t in cdp_targets(port) if t.get("type") == "page"]

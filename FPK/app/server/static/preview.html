@@ -71,6 +71,11 @@
         <button id="btnDisplay" class="ghost">打开大屏</button>
         <button id="btnCloseDisplay" class="ghost">关闭大屏</button>
       </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnWinMax" class="ghost sm" disabled>最大化</button>
+        <button id="btnWinRestore" class="ghost sm" disabled>还原</button>
+        <button id="btnWinMin" class="ghost sm" disabled>最小化到桌面</button>
+      </div>
       <div class="hint">画面实时刷新。点击画面即可远程点击大屏；点一下画面后还可用键盘输入。有程序窗口时操作该窗口，否则操作桌面。</div>
       <div class="msg" id="msg"></div>
     </div>
@@ -141,6 +146,7 @@ async function renderStatus(){
     $('svc').textContent=active?(s.display.cdp_ready?'大屏运行中':'浏览器启动中'):'大屏已关闭';
     $('btnDisplay').disabled=active;
     $('btnCloseDisplay').disabled=!active;
+    ['btnWinMax','btnWinRestore','btnWinMin'].forEach(id=>{ $(id).disabled=!windows.length });
     $('caption').textContent=windows.length?('程序窗口 · '+shortUrl(windows[0].url)):'桌面';
     renderApps();
   }catch(e){ toast('状态读取失败: '+e.message) }
@@ -195,6 +201,14 @@ async function closeOne(p){
   setTimeout(renderStatus,800);
 }
 $('btnHome').onclick=async()=>{ toast('正在回到桌面…'); await api('/api/home',{}); setTimeout(renderStatus,800) };
+async function winAction(action, okMsg){
+  const r=await api('/api/window',{action});
+  toast(r.ok?okMsg:('失败: '+(r.error||'')));
+  setTimeout(renderStatus,700);
+}
+$('btnWinMax').onclick=()=>winAction('maximize','程序窗口已最大化');
+$('btnWinRestore').onclick=()=>winAction('restore','程序窗口已还原');
+$('btnWinMin').onclick=()=>winAction('minimize','已最小化到桌面');
 $('btnDisplay').onclick=async()=>{ toast('正在打开大屏…'); const r=await api('/api/display/on',{}); toast(r.ok?'大屏已打开':'失败: '+(r.err||r.error||'')); setTimeout(renderStatus,3500) };
 $('btnCloseDisplay').onclick=async()=>{ const r=await api('/api/display/off',{}); toast(r.ok?'大屏已关闭':'失败: '+(r.err||'')); setTimeout(renderStatus,1500) };
 $('screen').onerror=()=>{ $('ph').style.display='block'; setTimeout(startStream,2000) };
