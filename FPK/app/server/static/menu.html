@@ -37,6 +37,7 @@
   .dicon .ic{width:46px;height:46px;display:flex;align-items:center;justify-content:center}
   .dicon .ic svg{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
   .dicon .ic img{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));-webkit-user-drag:none}
+  .app .ic img,.tb-btn .ic img,.tv-card .ic img{width:88%;height:88%;object-fit:contain;border-radius:8px;-webkit-user-drag:none}
   .dicon .lb{font-size:12px;line-height:1.25;text-align:center;max-width:84px}
   .dicon.flash{animation:diconFlash .7s ease}
   @keyframes diconFlash{0%,100%{background:transparent}30%{background:rgba(74,222,128,.35)}}
@@ -632,10 +633,17 @@ const G = {
 const TRASH_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 function iconFor(p){
   const s=(p.id+' '+p.name+' '+p.target).toLowerCase();
-  if(/ra2|red.?alert|红警|game|游戏|战/.test(s)) return {g:G.game,bg:'linear-gradient(135deg,#7c3aed,#a855f7)'};
-  if(/kodi|影音|video|movie|播放|视频|影视/.test(s)) return {g:G.play,bg:'linear-gradient(135deg,#e11d48,#f59e0b)'};
-  if(p.type==='web') return {g:G.globe,bg:'linear-gradient(135deg,#0369a1,#0ea5e9)'};
-  return {g:G.app,bg:'linear-gradient(135deg,#1e40af,#3b82f6)'};
+  let r;
+  if(/ra2|red.?alert|红警|game|游戏|战/.test(s)) r={g:G.game,bg:'linear-gradient(135deg,#7c3aed,#a855f7)'};
+  else if(/kodi|影音|video|movie|播放|视频|影视/.test(s)) r={g:G.play,bg:'linear-gradient(135deg,#e11d48,#f59e0b)'};
+  else if(p.type==='web') r={g:G.globe,bg:'linear-gradient(135deg,#0369a1,#0ea5e9)'};
+  else r={g:G.app,bg:'linear-gradient(135deg,#1e40af,#3b82f6)'};
+  const ic=p.icon;
+  if(ic && /^(data:image\/|appicons\/|icons\/|\/|https?:\/\/)/.test(ic)){
+    const src=/^(data:|https?:|\/)/.test(ic)?ic:BASE+'/'+ic;
+    r={g:'<img src="'+esc(src)+'" alt="">', bg:r.bg};
+  }
+  return r;
 }
 
 const $=id=>document.getElementById(id);

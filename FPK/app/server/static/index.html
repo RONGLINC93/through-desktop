@@ -305,7 +305,7 @@
         <select id="mfType"><option value="web">网页</option><option value="native">原生</option></select>
       </div>
       <div class="fld"><label>目标（网址或命令）</label><input id="mfTarget" placeholder="http://127.0.0.1:8789/"></div>
-      <div class="fld"><label>图标（一个字符）</label><input id="mfIcon" value="▣" maxlength="4"></div>
+      <div class="fld"><label>图标（字符或图片路径）</label><input id="mfIcon" value="▣" maxlength="200"></div>
       <div class="acts">
         <button class="ghost" id="mfCancel">取消</button>
         <button id="mfOk">添加并保存</button>
@@ -588,6 +588,7 @@ async function doScan(){
       const running = /running/i.test(a.status||'');
       row.innerHTML =
         '<input type="checkbox" data-scan="'+i+'"'+(already?' disabled':'')+'>' +
+        (a.icon?'<img src="'+esc(/^(data:|https?:|\/)/.test(a.icon)?a.icon:BASE+'/'+a.icon)+'" style="width:20px;height:20px;object-fit:contain;flex:none">':'') +
         '<span class="nm">'+esc(a.name)+'</span>' +
         '<span class="st'+(running?' run':'')+'">'+(running?'运行中':esc(a.status||''))+'</span>' +
         '<span class="url">'+esc(a.target||'')+'</span>' +
@@ -610,7 +611,7 @@ async function doScan(){
         have.add(a.target); added++;
         progs.push({ id:'p'+Date.now()+Math.random().toString(36).slice(2,6),
                      name:a.name, type:'web', target:a.target,
-                     icon:firstChar(a.name), enabled:true });
+                     icon:a.icon||firstChar(a.name), enabled:true });
       });
       if(!added){ toast($('scanCount'), '所选应用已在列表中'); return; }
       renderProgs(progs);
@@ -694,6 +695,7 @@ function pvClass(p){
 }
 function pvGlyph(p){
   if(p && p.glyph) return p.glyph;
+  if(p && p.icon && /^(data:|appicons\/|icons\/|\/|https?:)/.test(p.icon)) return p.icon;
   const c=pvClass(p);
   if(c==='game') return '🎮';
   if(c==='kodi') return '▶️';
@@ -712,7 +714,7 @@ function pvRenderApps(){
     const run=pvIsRun(p);
     const el=document.createElement('div');
     const g=pvGlyph(p)||'';
-    const asImg=/^(data:|icons\/|\/|https?:)/.test(g);
+    const asImg=/^(data:|appicons\/|icons\/|\/|https?:)/.test(g);
     const icon=asImg
       ? '<img src="'+esc(/^(data:|https?:|\/)/.test(g)?g:PV_BASE+'/'+g)+'">'
       : esc(g);

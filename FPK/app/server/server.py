@@ -301,7 +301,7 @@ def api_programs_set(payload):
             continue
         clean.append({"id": pid, "name": name, "type": typ,
                       "target": target,
-                      "icon": str(p.get("icon") or "▣")[:4],
+                      "icon": str(p.get("icon") or "▣").strip()[:256],
                       "enabled": bool(p.get("enabled", True))})
     cfg["programs"] = clean
     # Desktop shortcuts are snapshots of a program, independent of the
@@ -321,7 +321,7 @@ def api_programs_set(payload):
                 clean_icons.append({"id": did, "name": dname,
                                     "type": d.get("type") if d.get("type") in ("web", "native") else "web",
                                     "target": dtarget,
-                                    "icon": str(d.get("icon") or "▣")[:4]})
+                                    "icon": str(d.get("icon") or "▣").strip()[:256]})
             cfg["desktop_icons"] = clean_icons
     if payload.get("drm_card"):
         cfg["drm_card"] = str(payload["drm_card"])[:16]

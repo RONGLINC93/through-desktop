@@ -409,6 +409,60 @@ def _app_candidate_urls(appdir):
     return out
 
 
+_APP_ICON_EXTS = (".png", ".svg", ".jpg", ".jpeg", ".webp")
+
+
+def _app_icon(appname, appdir):
+    """Copy an installed app's real icon into the served static directory.
+
+    fnOS apps normally ship ui/images/icon_*.png (or .svg). The web UI can only
+    load files under through-desktop/server/static, so copy the best candidate
+    there and return a relative URL such as 'appicons/miniPaint.png'. Returns
+    '' when no usable icon file exists.
+    """
+    dest_dir = os.path.join(APPDEST, "server", "static", "appicons")
+    candidates = []
+    for d in (os.path.join(appdir, "ui", "images"),
+              os.path.join(appdir, "ui"), appdir):
+        if not os.path.isdir(d):
+            continue
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        for fn in names:
+            low = fn.lower()
+            if not low.endswith(_APP_ICON_EXTS):
+                continue
+            full = os.path.join(d, fn)
+            if not os.path.isfile(full):
+                continue
+            try:
+                size = os.path.getsize(full)
+            except OSError:
+                size = 0
+            # Prefer icon-named files, then higher resolution / larger file.
+            preferred = 0 if "icon" in low else 1
+            m = re.search(r"(\d{2,4})", low)
+            res = int(m.group(1)) if m else 0
+            candidates.append((preferred, -res, -size, full, low))
+    if not candidates:
+        return ""
+    candidates.sort()
+    src = candidates[0][3]
+    ext = os.path.splitext(candidates[0][4])[1]
+    icon_url = "appicons/%s%s" % (appname, ext)
+    dest = os.path.join(dest_dir, appname + ext)
+    try:
+        os.makedirs(dest_dir, exist_ok=True)
+        shutil.copyfile(src, dest)
+        os.chmod(dest_dir, 0o755)
+        os.chmod(dest, 0o644)
+        return icon_url
+    except OSError:
+        return ""
+
+
 def action_list_apps():
     """List installed fnOS apps that are directly reachable on localhost.
 
@@ -461,7 +515,7 @@ def action_list_apps():
             label = display if display and "${" not in display else (title or hint or display)
             rows.append({"id": appname, "name": label, "appname": appname,
                          "status": status, "target": url, "type": "web",
-                         "title": title})
+                         "title": title, "icon": _app_icon(appname, appdir)})
             break  # one verified URL per app is enough
     print(json.dumps({"ok": True, "scanned": len(names), "apps": rows},
                      ensure_ascii=False))
