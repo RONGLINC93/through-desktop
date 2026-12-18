@@ -410,11 +410,15 @@ function applyStatus(s){
 // 定时器/状态类刷新只走这里：绝不重建程序列表，避免冲掉未保存的编辑。
 async function refreshStatus(){
   try { applyStatus(await api('/api/status')); } catch(e){}
-  // 声音页可见且声卡下拉仍为空时补拉一次：后端从"未就绪"恢复后自动填上。
+  // 声音页可见时：只要下拉为空、或正显示"读取失败"，就补拉直到恢复。
+  // 后端(用户会话音频)重启期间 pactl 会短暂 Connection refused，恢复后需自愈，
+  // 不能因为下拉里残留旧数据就跳过重试，否则错误提示会一直挂着。
   const audioPage = document.querySelector('.page[data-page="audio"]');
-  if(audioPage && audioPage.classList.contains('on') &&
-     document.querySelectorAll('#audioProfile option').length <= 1){
-    refreshAudio();
+  if(audioPage && audioPage.classList.contains('on')){
+    const hint = document.getElementById('audioHint');
+    const empty = document.querySelectorAll('#audioProfile option').length <= 1;
+    const failed = hint && hint.textContent.indexOf('读取失败') >= 0;
+    if(empty || failed) refreshAudio();
   }
 }
 

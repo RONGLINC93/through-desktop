@@ -24,6 +24,27 @@ for g in video render audio input; do
   getent group "$g" >/dev/null 2>&1 && usermod -aG "$g" "$APP_USER" 2>/dev/null || true
 done
 
+# 1b. 音频由桌面会话用户(非本应用用户)的 PipeWire 提供：让其能读 /dev/snd，
+#     并保持会话常驻(否则 SSH/远程断开会停掉会话→pactl Connection refused)。
+#     探测依据：拥有 /run/user/<uid>/pulse 的非 root 用户；用 pipewire 进程属主兜底。
+AUDIO_SESSION_USERS=""
+for d in /run/user/[0-9]*; do
+  [ -d "$d/pulse" ] || continue
+  uid="${d##*/}"
+  [ "$uid" = "0" ] && continue
+  u="$(stat -c %U "$d" 2>/dev/null)"
+  [ -n "$u" ] && [ "$u" != "root" ] && AUDIO_SESSION_USERS="$AUDIO_SESSION_USERS $u"
+done
+for u in $(ps -eo user,args 2>/dev/null | grep -E '/usr/bin/pipewire($| )' | grep -v grep | awk '{print $1}' | sort -u); do
+  [ "$u" = "root" ] && continue
+  case " $AUDIO_SESSION_USERS " in *" $u "*) ;; *) AUDIO_SESSION_USERS="$AUDIO_SESSION_USERS $u" ;; esac
+done
+for u in $AUDIO_SESSION_USERS; do
+  say "配置桌面音频会话用户 ${u} 的声卡访问与会话常驻"
+  getent group audio >/dev/null 2>&1 && usermod -aG audio "$u" 2>/dev/null || true
+  command -v loginctl >/dev/null 2>&1 && loginctl enable-linger "$u" 2>/dev/null || true
+done
+
 # 2. sudoers 白名单：只允许该用户调用 privhelper.py
 say "写入受限特权授权"
 HELPER_REAL="$(readlink -f "$HELPER")"
