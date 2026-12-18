@@ -209,7 +209,7 @@
               </div>
               <div class="msg" id="pvMsg"></div>
             </div>
-            <div style="border-top:1px solid var(--line); padding-top:14px">
+            <div id="pvProgPanel" style="border-top:1px solid var(--line); padding-top:14px">
               <div class="row" style="justify-content:space-between">
                 <span style="font-weight:600">程序控制</span>
                 <span class="hint" style="margin:0" id="pvMeta">运行中 0 · 程序 0</span>
@@ -427,6 +427,8 @@ async function refresh(){
 function renderScreenMode(){
   const mode = (cfg && cfg.screen_mode) === 'fnos' ? 'fnos' : 'desktop';
   document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  $('pvHome').textContent = mode === 'fnos' ? '回到飞牛主页' : '回到桌面';
+  $('pvProgPanel').style.display = mode === 'fnos' ? 'none' : '';
 }
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = async () => {
   const next = b.dataset.mode;
@@ -846,7 +848,14 @@ $('pvFull').onclick = e => {
   if(on) $('pvScreen').focus();
 };
 $('pvRefresh').onclick=()=>{ pvStartStream(); refreshStatus() };
-$('pvHome').onclick=async()=>{ pvToast('正在回到桌面…'); const r=await api('/api/home',{}); pvToast(r.ok?'已回到桌面':('失败: '+(r.error||''))); setTimeout(refreshStatus,800) };
+$('pvHome').onclick=async()=>{
+  const fnos=(cfg&&cfg.screen_mode)==='fnos';
+  const label=fnos?'飞牛主页':'桌面';
+  pvToast('正在回到'+label+'…');
+  const r=await api('/api/home',{});
+  pvToast(r.ok?'已回到'+label:('失败: '+(r.error||'')));
+  setTimeout(refreshStatus,800);
+};
 $('pvDisplay').onclick=async()=>{ pvToast('正在打开大屏…'); const r=await api('/api/display/on',{}); pvToast(r.ok?'大屏已打开':'失败: '+(r.err||r.error||'')); setTimeout(refreshStatus,3500) };
 $('pvCloseDisplay').onclick=async()=>{ const r=await api('/api/display/off',{}); pvToast(r.ok?'大屏已关闭':'失败: '+(r.err||'')); setTimeout(refreshStatus,1500) };
 $('pvWinMax').onclick=()=>pvWinAction('maximize','程序窗口已最大化');

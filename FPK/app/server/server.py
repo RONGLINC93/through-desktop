@@ -469,11 +469,21 @@ def api_screen_mode(payload):
 
 
 def api_home():
-    """Return to the desktop: close all program windows, keep the menu window."""
+    """Return home for the current mode.
+
+    Desktop mode: close program windows and keep the menu. fnOS mode: return
+    to the fnOS main page, closing any app windows opened inside fnOS (do NOT
+    switch back to through-desktop).
+    """
     cfg = load_cfg()
     if cfg.get("screen_mode") == "fnos":
-        r = _apply_screen_mode("desktop", cfg)
-        return {"ok": r.get("ok"), "closed": 0, "mode": "desktop"}
+        try:
+            closed = wsclient.fnos_home(FNOS_WEB_URL,
+                                        cfg.get("cdp_port", CDP_PORT))
+            return {"ok": True, "closed": closed, "mode": "fnos"}
+        except Exception as e:
+            log("fnos home failed: %s" % e)
+            return {"ok": False, "error": str(e)}
     try:
         closed = _close_all_program_windows(cfg.get("cdp_port", CDP_PORT))
         cfg["current"] = None

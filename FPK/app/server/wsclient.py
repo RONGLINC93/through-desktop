@@ -264,6 +264,34 @@ def kiosk_navigate(url, port=9222):
         ws.close()
 
 
+def fnos_home(url, port=9222):
+    """Return to the fnOS main page: close app windows opened from fnOS and
+    reload the kiosk page at *url* (the fnOS home). Returns closed URLs."""
+    main = kiosk_target(port)
+    main_id = main.get("id")
+    closed = []
+    bw = cdp_browser(port, timeout=10)
+    try:
+        targets = [t for t in cdp_targets(port) if t.get("type") == "page"]
+        for i, t in enumerate(targets, start=1):
+            if t.get("id") == main_id or not t.get("id"):
+                continue
+            try:
+                bw.command("Target.closeTarget",
+                           {"targetId": t["id"]}, msg_id=i, timeout=8)
+                closed.append(t.get("url", ""))
+            except Exception:
+                pass
+    finally:
+        bw.close()
+    ws = WS(main["webSocketDebuggerUrl"]).connect()
+    try:
+        ws.command("Page.navigate", {"url": url})
+    finally:
+        ws.close()
+    return closed
+
+
 # ---------------------------------------------------------------- windowed mode
 # The kiosk menu lives in the main chromium window. Launching a program should
 # open a SEPARATE, normal-sized window on top of the desktop instead of
