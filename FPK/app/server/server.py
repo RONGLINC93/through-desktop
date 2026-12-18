@@ -289,6 +289,7 @@ def api_apps():
 
 def api_programs_set(payload):
     cfg = load_cfg()
+    old_card = cfg.get("drm_card", "")
     progs = payload.get("programs")
     if not isinstance(progs, list):
         return {"ok": False, "error": "programs must be a list"}
@@ -332,7 +333,13 @@ def api_programs_set(payload):
         cfg["autostart"] = bool(payload["autostart"])
     save_cfg(cfg)
     sudo("write-unit")
-    notify("程序管理", "程序列表已保存")
+    card_changed = bool(payload.get("drm_card")) and cfg.get("drm_card") != old_card
+    if card_changed and service_active() == "active":
+        sudo("display-off")
+        sudo("display-on")
+        notify("显示输出", "已切换到 %s" % cfg["drm_card"])
+    else:
+        notify("程序管理", "程序列表已保存")
     return {"ok": True, "programs": clean, "desktop_icons": cfg.get("desktop_icons", [])}
 
 
