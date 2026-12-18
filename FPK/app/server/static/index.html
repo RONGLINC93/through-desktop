@@ -338,6 +338,9 @@ function toast(el, s){ el.textContent = s; if(s) setTimeout(()=>{ if(el.textCont
 // When opened through the fnOS gateway the page lives under /app/through-desktop,
 // so API calls must carry that prefix (same convention as kodi-passthrough).
 const BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
+// 从桌面开始菜单打开的设置窗口不显示实时预览
+const NO_PREVIEW = new URLSearchParams(location.search).get('noPreview') === '1';
+if (NO_PREVIEW) document.querySelectorAll('[data-page="preview"]').forEach(el => el.style.display = 'none');
 
 // ---- 左侧菜单：按区块切换设置，不刷新页面 ----
 const PAGES = {
@@ -348,7 +351,7 @@ const PAGES = {
   audio:    {title:'声音输出', sub:'选择 HDMI 或模拟输出，并调整音量。'}
 };
 function switchPage(name){
-  const m = PAGES[name] || PAGES.preview;
+  const m = PAGES[name] || PAGES[NO_PREVIEW ? 'programs' : 'preview'];
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('on', b.dataset.page === name));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page === name));
   $('pageTitle').textContent = m.title;
@@ -816,7 +819,7 @@ refreshDrm();
 refresh();
 refreshAudio();
 pvLoadShotMeta();
-switchPage('preview');
+switchPage(NO_PREVIEW ? 'programs' : 'preview');
 // 统一状态轮询：一次请求同时刷新顶部状态与预览，不再重建程序列表（避免冲掉未保存的编辑）。
 setInterval(refreshStatus, 4000);
 </script>
