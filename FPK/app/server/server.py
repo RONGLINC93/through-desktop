@@ -7,10 +7,13 @@ The on-screen menu runs inside a chromium kiosk driven by weston DRM; this
 service talks to chromium over the DevTools Protocol to switch what is shown.
 """
 import base64
+import collections
 import json
 import mimetypes
 import re
 import os
+import platform
+import socket
 import socketserver
 import subprocess
 import sys
@@ -74,6 +77,12 @@ STREAM_GEN = 0
 STREAM_CLIENTS = 0
 STREAM_COND = threading.Condition()
 
+# Notification centre: in-memory, newest first, capped at 50 entries.
+NOTIFICATIONS = collections.deque(maxlen=50)
+NOTIFY_SEQ = 0
+NOTIFY_UNREAD = 0
+NOTIFY_LOCK = threading.Lock()
+
 # Fresh installs start with an empty list; the user adds programs in the UI.
 DEFAULT_PROGRAMS = []
 
@@ -120,6 +129,63 @@ def save_cfg(cfg):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cfg, f, ensure_ascii=False, indent=2)
     os.replace(tmp, CFG_PATH)
+
+
+def notify(title, body, level='info'):
+    """Append a real event to the notification centre (never breaks callers)."""
+    global NOTIFY_SEQ, NOTIFY_UNREAD
+    try:
+        with NOTIFY_LOCK:
+            NOTIFY_SEQ += 1
+            NOTIFICATIONS.appendleft({
+                "id": NOTIFY_SEQ,
+                "ts": time.time(),
+                "title": str(title),
+                "body": str(body),
+                "level": level,
+                "read": False,
+            })
+            NOTIFY_UNREAD += 1
+    except Exception:
+        pass
+
+
+def api_notifications_get():
+    """List notifications, newest first, with the unread count."""
+    try:
+        with NOTIFY_LOCK:
+            items = [dict(x) for x in NOTIFICATIONS]
+            return {"ok": True, "items": items, "unread": NOTIFY_UNREAD}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_notifications_post(payload):
+    """Mark notifications read (all or one id) or clear the whole centre."""
+    global NOTIFY_UNREAD
+    try:
+        action = payload.get("action")
+        with NOTIFY_LOCK:
+            if action == "read":
+                rid = payload.get("id")
+                if rid is not None:
+                    try:
+                        rid = int(rid)
+                    except Exception:
+                        pass
+                for item in NOTIFICATIONS:
+                    if rid is None or item.get("id") == rid:
+                        item["read"] = True
+                NOTIFY_UNREAD = sum(1 for x in NOTIFICATIONS if not x.get("read"))
+            elif action == "clear":
+                NOTIFICATIONS.clear()
+                NOTIFY_UNREAD = 0
+            else:
+                return {"ok": False, "error": "unknown notification action"}
+            items = [dict(x) for x in NOTIFICATIONS]
+            return {"ok": True, "items": items, "unread": NOTIFY_UNREAD}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
 
 
 def sudo(action, *args):
@@ -183,6 +249,8 @@ def api_status():
                 ("apps", "应用", "icons/apps.svg"),
                 ("browser", "浏览器", "icons/browser.svg"),
                 ("fnos", "飞牛web", "icons/fnos.png"),
+                ("trash", "回收站",
+                 "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e2e8f0' stroke-width='1.8'%3E%3Cpath d='M4%207h16M9%207V4h6v3M6%207l1%2013h10l1-13M10%2011v6M14%2011v6'/%3E%3C/svg%3E"),
             )
         ]
     return {
@@ -261,6 +329,7 @@ def api_programs_set(payload):
         cfg["autostart"] = bool(payload["autostart"])
     save_cfg(cfg)
     sudo("write-unit")
+    notify("程序管理", "程序列表已保存")
     return {"ok": True, "programs": clean, "desktop_icons": cfg.get("desktop_icons", [])}
 
 
@@ -269,6 +338,28 @@ def find_program(pid):
         if p.get("id") == pid:
             return p
     return None
+
+
+def _record_recent(prog):
+    """Remember a launched program: dedupe by id, newest first, max 10."""
+    try:
+        cfg = load_cfg()
+        raw = cfg.get("recent")
+        recent = list(raw) if isinstance(raw, list) else []
+        pid = str(prog.get("id") or "")
+        recent = [r for r in recent
+                  if not (isinstance(r, dict) and str(r.get("id") or "") == pid)]
+        recent.insert(0, {
+            "id": prog.get("id"),
+            "name": prog.get("name"),
+            "type": prog.get("type"),
+            "target": prog.get("target"),
+            "icon": prog.get("icon"),
+        })
+        cfg["recent"] = recent[:10]
+        save_cfg(cfg)
+    except Exception:
+        pass
 
 
 def api_launch(payload):
@@ -285,6 +376,7 @@ def api_launch(payload):
             time.sleep(4)
         try:
             wsclient.menu_open_sys(kind, cfg.get("cdp_port", CDP_PORT))
+            notify("程序启动", "已启动 %s" % kind)
             return {"ok": True, "launched": kind}
         except Exception as e:
             return {"ok": False, "error": "desktop icon open failed: %s" % e}
@@ -323,6 +415,8 @@ def api_launch(payload):
             return r
     cfg["current"] = pid
     save_cfg(cfg)
+    _record_recent(prog)
+    notify("程序启动", "已启动 %s" % prog["name"])
     return {"ok": True, "launched": prog["name"]}
 
 
@@ -357,7 +451,36 @@ def api_home():
 
 def api_close_windows():
     """Close all program windows (keep the desktop/menu window intact)."""
-    return api_home()
+    r = api_home()
+    if r.get("ok"):
+        notify("窗口关闭", "已关闭所有窗口")
+    return r
+
+
+def _window_display_name(payload):
+    """Best-effort label for a closed window, from payload or current config."""
+    name = str(payload.get("name") or "").strip()
+    if name:
+        return name
+    pid = str(payload.get("id") or "").strip()
+    if pid.startswith("@sys:"):
+        return pid.split(":", 1)[1]
+    if pid:
+        prog = find_program(pid)
+        if prog and prog.get("name"):
+            return str(prog["name"])
+        cfg = load_cfg()
+        try:
+            for w in wsclient.menu_windows(cfg.get("cdp_port", CDP_PORT)):
+                if str(w.get("id") or "") == pid:
+                    return str(w.get("title") or w.get("name") or pid)
+        except Exception:
+            pass
+        return pid
+    url = str(payload.get("url") or "").strip()
+    if url:
+        return url
+    return "窗口"
 
 
 def api_close_window(payload):
@@ -369,6 +492,7 @@ def api_close_window(payload):
         kind = pid.split(":", 1)[1]
         try:
             wsclient.menu_close_sys(kind, cfg.get("cdp_port", CDP_PORT))
+            notify("窗口关闭", "已关闭 %s" % _window_display_name(payload))
             return {"ok": True}
         except Exception as e:
             return {"ok": False, "error": "desktop icon close failed: %s" % e}
@@ -394,7 +518,25 @@ def api_close_window(payload):
             save_cfg(cfg)
     except Exception:
         pass
+    notify("窗口关闭", "已关闭 %s" % _window_display_name(payload))
     return {"ok": True}
+
+
+def api_display_on():
+    r = sudo("display-on")
+    if r.get("ok"):
+        notify("大屏控制", "大屏已打开")
+    return r
+
+
+def api_display_off():
+    cfg = load_cfg()
+    cfg["current"] = None
+    save_cfg(cfg)
+    r = sudo("display-off")
+    if r.get("ok"):
+        notify("大屏控制", "大屏已关闭")
+    return r
 
 
 def api_window(payload):
@@ -612,6 +754,111 @@ def api_network():
     return {"ok": True, "links": links, "gateway": gateway, "dns": dns}
 
 
+def api_system():
+    """Live system information from /proc, platform and os helpers.
+
+    Every field is always present; unreadable sources fall back to safe zeros.
+    """
+    result = {
+        "ok": True,
+        "hostname": "unknown",
+        "os": "",
+        "kernel": "",
+        "uptime": 0.0,
+        "cpu": {"model": "", "cores": 1, "usage": 0.0},
+        "memory": {"total": 0, "used": 0, "percent": 0.0},
+        "disks": [{"mount": "/", "total": 0, "used": 0, "percent": 0.0},
+                  {"mount": "/vol1", "total": 0, "used": 0, "percent": 0.0}],
+        "load": [0.0, 0.0, 0.0],
+    }
+    try:
+        result["hostname"] = socket.gethostname()
+    except Exception:
+        pass
+    try:
+        result["os"] = platform.platform()
+    except Exception:
+        pass
+    try:
+        result["kernel"] = platform.release()
+    except Exception:
+        pass
+    # CPU model (first "model name" line) and logical core count.
+    try:
+        result["cpu"]["cores"] = int(os.cpu_count() or 1)
+    except Exception:
+        pass
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.strip().lower().startswith("model name"):
+                    result["cpu"]["model"] = line.split(":", 1)[1].strip()
+                    break
+    except Exception:
+        pass
+    # CPU usage: two /proc/stat samples ~0.25s apart.
+    try:
+        def _stat_sample():
+            with open("/proc/stat", encoding="utf-8") as f:
+                fields = f.readline().split()[1:]
+            vals = [int(x) for x in fields]
+            idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+            return idle, sum(vals)
+        idle1, total1 = _stat_sample()
+        time.sleep(0.25)
+        idle2, total2 = _stat_sample()
+        delta_total, delta_idle = total2 - total1, idle2 - idle1
+        if delta_total > 0:
+            usage = (1.0 - delta_idle / float(delta_total)) * 100.0
+            result["cpu"]["usage"] = round(max(0.0, min(100.0, usage)), 1)
+    except Exception:
+        pass
+    # Memory: MemTotal - MemAvailable is the real used amount on modern kernels.
+    try:
+        mem = {}
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            for line in f:
+                key, _, rest = line.partition(":")
+                parts = rest.strip().split()
+                if parts:
+                    mem[key.strip()] = int(parts[0]) * 1024
+        total = mem.get("MemTotal", 0)
+        available = mem.get("MemAvailable")
+        if available is None:
+            available = mem.get("MemFree", 0) + mem.get("Buffers", 0) + mem.get("Cached", 0)
+        used = max(0, total - available)
+        result["memory"] = {
+            "total": total,
+            "used": used,
+            "percent": round(used * 100.0 / total, 1) if total else 0.0,
+        }
+    except Exception:
+        pass
+    # Uptime in seconds.
+    try:
+        with open("/proc/uptime", encoding="utf-8") as f:
+            result["uptime"] = float(f.read().split()[0])
+    except Exception:
+        pass
+    # Disk usage for root and the NAS data volume.
+    disks = []
+    for mount in ("/", "/vol1"):
+        try:
+            st = os.statvfs(mount)
+            total = st.f_blocks * st.f_frsize
+            used = (st.f_blocks - st.f_bfree) * st.f_frsize
+            disks.append({"mount": mount, "total": total, "used": used,
+                          "percent": round(used * 100.0 / total, 1) if total else 0.0})
+        except Exception:
+            disks.append({"mount": mount, "total": 0, "used": 0, "percent": 0.0})
+    result["disks"] = disks
+    try:
+        result["load"] = [round(float(x), 2) for x in os.getloadavg()]
+    except Exception:
+        pass
+    return result
+
+
 def weather_location():
     """Return configured weather location, falling back to the compiled default."""
     cfg = load_cfg()
@@ -674,6 +921,7 @@ def api_weather_location_set(payload):
     save_cfg(cfg)
     # No manual cache clear: api_weather() keys its cache by lat/lon/city,
     # so switching back to a recent location still works if the network is down.
+    notify("天气设置", "天气地点已更新")
     return {"ok": True, "location": cfg["weather"]}
 
 
@@ -758,6 +1006,126 @@ def api_weather():
             stale = WEATHER_CACHE["data"]
         if stale:
             return stale
+        return {"ok": False, "error": str(e)}
+
+
+def api_trash_get():
+    """List persisted trash entries."""
+    try:
+        cfg = load_cfg()
+        items = cfg.get("trash")
+        return {"ok": True, "items": list(items) if isinstance(items, list) else []}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_trash_post(payload):
+    """Add / restore / clear trash entries, keeping the source lists in sync."""
+    try:
+        cfg = load_cfg()
+        raw = cfg.get("trash")
+        trash = list(raw) if isinstance(raw, list) else []
+        action = payload.get("action")
+        if action == "add":
+            item = payload.get("item")
+            if not isinstance(item, dict):
+                return {"ok": False, "error": "item must be an object"}
+            orig_id = str(item.get("id") or "")
+            origin = item.get("origin") or "program"
+            entry = {
+                "id": "t%d" % time.time_ns(),
+                "orig_id": orig_id,
+                "name": str(item.get("name") or ""),
+                "type": item.get("type") or "web",
+                "target": str(item.get("target") or ""),
+                "icon": item.get("icon") or "▣",
+                "origin": origin,
+                "deleted_at": time.time(),
+            }
+            trash.append(entry)
+            if origin == "program":
+                progs = cfg.get("programs")
+                if isinstance(progs, list):
+                    cfg["programs"] = [p for p in progs
+                                       if not (isinstance(p, dict)
+                                               and str(p.get("id") or "") == orig_id)]
+            elif origin == "desktop":
+                icons = cfg.get("desktop_icons")
+                if isinstance(icons, list):
+                    cfg["desktop_icons"] = [d for d in icons
+                                            if not (isinstance(d, dict)
+                                                    and str(d.get("id") or "") == orig_id)]
+            cfg["trash"] = trash
+            save_cfg(cfg)
+            return {"ok": True, "items": trash}
+        if action == "restore":
+            rid = str(payload.get("id") or "")
+            entry = None
+            for it in trash:
+                if str(it.get("id") or "") == rid:
+                    entry = it
+                    break
+            if entry is None:
+                return {"ok": False, "error": "trash item not found"}
+            orig_id = str(entry.get("orig_id") or entry.get("id") or "")
+            origin = entry.get("origin")
+            restored = {"id": orig_id, "name": entry.get("name"),
+                        "type": entry.get("type"), "target": entry.get("target"),
+                        "icon": entry.get("icon")}
+            if origin == "program":
+                progs = cfg.get("programs")
+                progs = list(progs) if isinstance(progs, list) else []
+                if not any(isinstance(p, dict) and str(p.get("id") or "") == orig_id
+                           for p in progs):
+                    restored["enabled"] = True
+                    progs.append(restored)
+                cfg["programs"] = progs
+            elif origin == "desktop":
+                icons = cfg.get("desktop_icons")
+                icons = list(icons) if isinstance(icons, list) else []
+                if not any(isinstance(d, dict) and str(d.get("id") or "") == orig_id
+                           for d in icons):
+                    icons.append(restored)
+                cfg["desktop_icons"] = icons
+            cfg["trash"] = [it for it in trash if str(it.get("id") or "") != rid]
+            save_cfg(cfg)
+            return {"ok": True, "items": cfg["trash"]}
+        if action == "clear":
+            cfg["trash"] = []
+            save_cfg(cfg)
+            return {"ok": True, "items": []}
+        return {"ok": False, "error": "unknown trash action"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_recent_get():
+    """List recently launched programs, newest first (max 10)."""
+    try:
+        cfg = load_cfg()
+        items = cfg.get("recent")
+        return {"ok": True, "items": list(items)[:10] if isinstance(items, list) else []}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def api_recent_post(payload):
+    """Add a local launch to history, or clear the recent-launch history."""
+    try:
+        action = payload.get("action")
+        if action == "clear":
+            cfg = load_cfg()
+            cfg["recent"] = []
+            save_cfg(cfg)
+            return {"ok": True, "items": []}
+        if action == "add":
+            item = payload.get("item")
+            if not isinstance(item, dict):
+                return {"ok": False, "error": "item must be an object"}
+            _record_recent(item)
+            return api_recent_get()
+        return {"ok": False, "error": "unknown recent action"}
+    except Exception as e:
         return {"ok": False, "error": str(e)}
 
 
@@ -924,6 +1292,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, api_apps())
             if path == "/api/version":
                 return self._send(200, {"ok": True, "version": _version()})
+            if path == "/api/notifications":
+                return self._send(200, api_notifications_get())
+            if path == "/api/system":
+                return self._send(200, api_system())
+            if path == "/api/trash":
+                return self._send(200, api_trash_get())
+            if path == "/api/recent":
+                return self._send(200, api_recent_get())
             if path.startswith("/api/"):
                 return self._send(404, {"ok": False, "error": "unknown api"})
             return self._static(path)
@@ -960,18 +1336,24 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/open-url":
                 return self._send(200, api_open_url(payload))
             if path == "/api/display/on":
-                return self._send(200, sudo("display-on"))
+                return self._send(200, api_display_on())
             if path == "/api/display/off":
-                cfg = load_cfg()
-                cfg["current"] = None
-                save_cfg(cfg)
-                return self._send(200, sudo("display-off"))
+                return self._send(200, api_display_off())
             if path == "/api/input":
                 return self._send(200, api_input(payload))
             if path == "/api/audio":
                 return self._send(200, api_audio(payload))
             if path == "/api/install-deps":
-                return self._send(200, sudo("install-deps"))
+                r = sudo("install-deps")
+                if r.get("ok"):
+                    notify("系统维护", "依赖安装完成")
+                return self._send(200, r)
+            if path == "/api/notifications":
+                return self._send(200, api_notifications_post(payload))
+            if path == "/api/trash":
+                return self._send(200, api_trash_post(payload))
+            if path == "/api/recent":
+                return self._send(200, api_recent_post(payload))
             return self._send(404, {"ok": False, "error": "unknown api"})
         except Exception as e:
             log("POST %s failed: %s" % (path, traceback.format_exc()))

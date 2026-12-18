@@ -25,6 +25,7 @@
   /* --- desktop: Windows-style shortcuts + subtle remote hint --- */
   .desktop{position:fixed;inset:0;z-index:1;transition:opacity .25s}
   .dicons{position:absolute;left:16px;top:16px;display:flex;flex-direction:column;gap:4px}
+  .dicons.arranged{left:0;top:0;right:0;bottom:0;display:block}
   .dicon{width:88px;padding:10px 4px 8px;border-radius:6px;display:flex;flex-direction:column;
     align-items:center;gap:7px;cursor:pointer;user-select:none;color:#fff;
     text-shadow:0 1px 3px rgba(0,0,0,.8)}
@@ -150,7 +151,7 @@
   .tray-icons{display:flex;align-items:center;gap:8px}
   .tray-icons svg{width:16px;height:16px;fill:#e8eef8}
   .tray-btn{width:28px;height:28px;border:0;background:none;padding:4px;border-radius:6px;cursor:pointer;
-    display:flex;align-items:center;justify-content:center}
+    display:flex;align-items:center;justify-content:center;color:#e8eef8}
   .tray-btn:hover{background:rgba(255,255,255,.12)}
   .tray-icons .ime{font-size:12px;color:#e8eef8;line-height:1}
   .tb-clock{display:flex;flex-direction:column;align-items:center;line-height:1.2}
@@ -261,7 +262,7 @@
   #winlayer{position:fixed;inset:0;z-index:5;pointer-events:none}
   #winlayer .appwin{pointer-events:auto}
   .appwin{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);
-    width:min(1500px,96vw);height:calc(100vh - 92px);
+    width:min(1200px,84vw);height:min(720px,calc(100vh - 120px));
     background:#0f1115;border:1px solid var(--stroke);border-radius:12px;overflow:hidden;
     box-shadow:0 30px 90px rgba(0,0,0,.7);display:flex;flex-direction:column}
   .appwin.hidden{display:none}
@@ -291,6 +292,88 @@
   .appwin .rs-se{right:0;bottom:0;cursor:nwse-resize}
   .appwin.max .rs{display:none}
   .appwin iframe{flex:1;width:100%;border:0;background:#fff}
+
+  /* --- extended shell: start tabs, quick settings, notifications, task view, snap --- */
+  .tabs{display:flex;gap:6px;margin:2px 20px 0;padding-bottom:6px;border-bottom:1px solid var(--stroke)}
+  .tabs button{flex:1;padding:7px 4px;border:0;border-radius:7px;background:transparent;color:var(--mut);font-size:12px;cursor:pointer}
+  .tabs button:hover{background:rgba(255,255,255,.07);color:var(--fg)}
+  .tabs button.on{background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+  #startSec{margin-top:10px}
+  #recentBar{display:none;justify-content:flex-end;margin:0 22px 6px}
+  #clearRecent{padding:5px 10px;border:1px solid var(--stroke);border-radius:6px;background:rgba(255,255,255,.06);color:var(--fg);font-size:11px;cursor:pointer}
+  #clearRecent:hover{background:rgba(255,255,255,.14)}
+  .app .ic.action svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .user{cursor:pointer;padding:4px 8px;border-radius:8px}
+  .user:hover{background:rgba(255,255,255,.08)}
+  .usermenu{position:fixed;z-index:60;display:none;min-width:150px;padding:6px;background:rgba(32,35,42,.96);
+    border:1px solid rgba(255,255,255,.14);border-radius:10px;box-shadow:0 16px 44px rgba(0,0,0,.6)}
+  .usermenu.open{display:block}
+  .usermenu .ci{display:flex;align-items:center;padding:9px 11px;border-radius:6px;font-size:13px;color:#e8edf5;cursor:pointer;user-select:none;white-space:nowrap}
+  .usermenu .ci:hover{background:rgba(59,130,246,.28)}
+  .usermenu .sep{height:1px;background:rgba(255,255,255,.1);margin:5px 4px}
+  .tray-btn.badge-btn{position:relative}
+  .notif-badge{position:absolute;top:0;right:-2px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;
+    background:#dc2626;color:#fff;font-size:10px;line-height:15px;text-align:center;font-weight:600}
+  .notif-badge.hidden{display:none}
+  .quick-panel::after,.notif-panel::after,.taskview-panel::after{display:none}
+  .quick-panel{right:14px;width:330px}
+  .qp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+  .qp-tile{min-height:58px;padding:9px;border:1px solid rgba(255,255,255,.08);border-radius:9px;
+    background:rgba(255,255,255,.05);color:var(--fg);text-align:left;cursor:pointer;font-size:12px;line-height:1.35}
+  .qp-tile:hover{background:rgba(59,130,246,.20);border-color:rgba(59,130,246,.45)}
+  .qp-tile b{display:block;font-size:12px;margin-bottom:3px}
+  .qp-tile small{display:block;color:var(--mut);font-size:11px;word-break:break-all}
+  .qp-tile.wide{grid-column:1/-1;min-height:44px}
+  .qp-row{display:flex;align-items:center;gap:9px;margin:9px 0;font-size:12px}
+  .qp-row input[type=range]{flex:1;accent-color:var(--acc)}
+  .qp-row input[type=checkbox]{width:auto}
+  .qp-head{display:flex;align-items:center;justify-content:space-between}
+  .qp-head button{border:0;background:rgba(255,255,255,.08);color:var(--fg);border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer}
+  .notif-panel{right:14px;width:360px;max-height:70vh;overflow:auto}
+  .np-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .np-head b{font-size:13px}
+  .np-head button{border:0;background:rgba(255,255,255,.08);color:var(--fg);border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer}
+  .np-head button:hover{background:rgba(255,255,255,.16)}
+  .np-item{padding:9px 10px;border-radius:8px;border-bottom:1px solid rgba(255,255,255,.07);cursor:pointer}
+  .np-item:hover{background:rgba(255,255,255,.05)}
+  .np-item.unread{border-left:3px solid var(--acc)}
+  .np-top{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+  .np-top time{font-size:10px;color:var(--mut);white-space:nowrap}
+  .np-body{font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.5;word-break:break-word}
+  .np-empty{padding:32px 0;text-align:center;color:var(--mut);font-size:12px}
+  .taskview-panel{right:14px;width:420px;max-height:70vh;overflow:auto}
+  .tv-card{display:flex;align-items:center;gap:10px;padding:9px;border-radius:9px;background:rgba(255,255,255,.05);margin-bottom:8px;cursor:pointer}
+  .tv-card:hover{background:rgba(59,130,246,.18)}
+  .tv-card .ic{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none}
+  .tv-card .ic svg{width:22px;height:22px;fill:#fff}
+  .tv-card .meta{flex:1;min-width:0}
+  .tv-card .meta b{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tv-card .meta small{display:block;color:var(--mut);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tv-card .x{border:0;background:rgba(255,255,255,.08);color:var(--fg);border-radius:6px;width:24px;height:24px;cursor:pointer;flex:none}
+  .tv-card .x:hover{background:#dc2626;color:#fff}
+  .winthumb{position:fixed;z-index:6;width:220px;height:132px;border:1px solid rgba(255,255,255,.25);border-radius:7px;
+    overflow:hidden;background:#0f1115;box-shadow:0 12px 30px rgba(0,0,0,.55);pointer-events:none}
+  .winthumb iframe{width:880px;height:528px;border:0;transform:scale(.25);transform-origin:0 0;pointer-events:none}
+  .winthumb .tcap{position:absolute;left:0;right:0;bottom:0;padding:3px 7px;font-size:10px;
+    background:rgba(0,0,0,.6);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .snap-preview{position:fixed;z-index:6;display:none;border:2px solid rgba(147,197,253,.9);
+    background:rgba(59,130,246,.28);border-radius:6px;pointer-events:none}
+  .selbox{position:absolute;display:none;z-index:2;border:1px solid #bfdbfe;background:rgba(147,197,253,.20);pointer-events:none}
+  .taskbar.autohide{transform:translateY(calc(100% - 4px));transition:transform .22s ease}
+  .taskbar.autohide:hover,.taskbar.autohide.peek{transform:translateY(0)}
+  .winbody{flex:1;overflow:auto;padding:18px 22px;background:#16191f;color:var(--fg);font-size:13px;line-height:1.6}
+  .winbody h2{font-size:16px;margin:0 0 12px}
+  .winbody .sysgrid{display:grid;grid-template-columns:120px 1fr;gap:8px 14px;margin-bottom:16px}
+  .winbody .sysgrid b{color:var(--mut);font-weight:500}
+  .winbody .sysgrid span{word-break:break-all}
+  .winbody .bar{display:inline-block;width:110px;height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;vertical-align:middle;margin-right:6px}
+  .winbody .bar i{display:block;height:100%;background:#3b82f6}
+  .winbody button{padding:6px 12px;border:1px solid var(--stroke);border-radius:6px;background:rgba(255,255,255,.07);color:var(--fg);font-size:12px;cursor:pointer}
+  .winbody button:hover{background:rgba(255,255,255,.14)}
+  .winbody .trash-row{display:flex;align-items:center;gap:10px;padding:9px;border-bottom:1px solid var(--stroke)}
+  .winbody .trash-row .tinfo{flex:1;min-width:0}
+  .winbody .trash-row .tinfo b{display:block;font-size:13px}
+  .winbody .trash-row .tinfo small{color:var(--mut);font-size:11px;word-break:break-all}
 </style>
 </head>
 <body>
@@ -312,35 +395,46 @@
 
 <div class="desktop" id="desktop">
   <div class="dicons">
-    <div class="dicon" data-open="1">
+    <div class="dicon" data-open="1" data-sys="computer">
       <div class="ic"><img src="icons/computer.svg"></div>
       <div class="lb">此电脑</div>
     </div>
-    <div class="dicon" data-open="1">
+    <div class="dicon" data-open="1" data-sys="apps">
       <div class="ic"><img src="icons/apps.svg"></div>
       <div class="lb">应用</div>
     </div>
-    <div class="dicon" data-browser="1">
+    <div class="dicon" data-browser="1" data-sys="browser">
       <div class="ic"><img src="icons/browser.svg"></div>
       <div class="lb">浏览器</div>
     </div>
-    <div class="dicon" data-fnos="1">
+    <div class="dicon" data-fnos="1" data-sys="fnos">
       <div class="ic"><img src="icons/fnos.png"></div>
       <div class="lb">飞牛web</div>
     </div>
+    <div class="dicon" data-trash="1" data-sys="trash">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></div>
+      <div class="lb">回收站</div>
+    </div>
   </div>
+  <div class="selbox" id="selbox"></div>
   <div class="dhint">按 开始 键 或 方向键 打开应用菜单 · 程序在窗口打开 · Esc 返回桌面</div>
 </div>
 
 <div class="start" id="start">
   <div class="search">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="searchInput" placeholder="搜索应用" autocomplete="off">
+    <input id="searchInput" placeholder="搜索应用或系统操作" autocomplete="off">
   </div>
-  <div class="sec">已固定</div>
+  <div class="tabs" id="startTabs">
+    <button type="button" data-tab="pinned" class="on">已固定</button>
+    <button type="button" data-tab="all">所有应用</button>
+    <button type="button" data-tab="recommended">推荐的项目</button>
+  </div>
+  <div class="sec" id="startSec">已固定</div>
+  <div id="recentBar"><button type="button" id="clearRecent">清空记录</button></div>
   <div class="pinned" id="pinned"></div>
   <div class="userbar">
-    <div class="user"><div class="avatar">主</div><span>直通桌面</span></div>
+    <div class="user" id="userMenuBtn" title="账户菜单"><div class="avatar">主</div><span>直通桌面</span></div>
     <div class="pw">
       <button id="btnSettings" title="设置">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9.1 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9.1a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.1 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
@@ -349,6 +443,13 @@
       <button id="btnPower" title="关闭大屏">⏻</button>
     </div>
   </div>
+</div>
+
+<div class="usermenu" id="userMenu">
+  <div class="ci" data-act="lock">锁定屏幕</div>
+  <div class="ci" data-act="settings">设置</div>
+  <div class="sep"></div>
+  <div class="ci" data-act="close">关闭菜单</div>
 </div>
 
 <div class="taskbar">
@@ -360,10 +461,12 @@
   <div class="tb-center" id="tbcenter"></div>
   <div class="tb-tray">
     <div class="tray-icons">
+      <button class="tray-btn" id="btnQuick" title="快速设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
       <button class="tray-btn" id="btnNet" title="网络"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0L12 18z"/></svg></button>
       <button class="tray-btn" id="btnSound" title="声音输出">
         <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7z"/></svg>
       </button>
+      <button class="tray-btn badge-btn" id="btnNotif" title="通知中心"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notif-badge hidden" id="notifBadge">0</span></button>
       <span class="ime">中</span>
     </div>
     <div class="tb-clock" id="tbclock"><div class="t" id="tbtime">--:--</div><div class="d" id="tbdate">----</div></div>
@@ -429,6 +532,45 @@
   <div class="hint2" id="soundHint">切换后立即生效，并随大屏启动自动恢复。</div>
 </div>
 
+<!-- 快速设置 -->
+<div class="tray-panel quick-panel hidden" id="quickPanel">
+  <div class="qp-head"><b>快速设置</b><button type="button" id="quickRefresh" title="刷新网络与声音">刷新</button></div>
+  <div class="qp-grid">
+    <button type="button" class="qp-tile" id="quickNetTile"><b>网络</b><small id="quickNetText">读取中…</small></button>
+    <button type="button" class="qp-tile" id="quickSoundTile"><b>声音输出</b><small id="quickSoundText">读取中…</small></button>
+    <button type="button" class="qp-tile wide" id="quickDisplayTile"><b id="quickDisplayLabel">大屏</b><small id="quickDisplayText">点击切换大屏状态</small></button>
+    <button type="button" class="qp-tile" id="quickTaskTile"><b>任务视图</b><small>查看所有打开窗口</small></button>
+    <button type="button" class="qp-tile" id="quickSystemTile"><b>系统信息</b><small>CPU / 内存 / 磁盘</small></button>
+    <button type="button" class="qp-tile" id="quickTrashTile"><b>回收站</b><small>已删除的程序</small></button>
+    <button type="button" class="qp-tile" id="quickSettingsTile"><b>设置</b><small>打开设置窗口</small></button>
+  </div>
+  <div class="qp-row"><span>音量</span><input type="range" id="quickVolume" min="0" max="100"><span id="quickVolText">-</span></div>
+  <div class="qp-row"><label><input type="checkbox" id="quickMute"> 静音</label></div>
+</div>
+
+<!-- 通知中心 -->
+<div class="tray-panel notif-panel hidden" id="notifPanel">
+  <div class="np-head"><b>通知中心</b><button type="button" id="notifClear">清空</button></div>
+  <div id="notifList"><div class="np-empty">加载中…</div></div>
+</div>
+
+<!-- 任务视图 -->
+<div class="tray-panel taskview-panel hidden" id="taskviewPanel">
+  <div class="np-head"><b>任务视图</b><button type="button" id="taskviewRefresh">刷新</button></div>
+  <div id="taskviewList"></div>
+</div>
+
+<!-- 任务栏右键菜单 -->
+<div class="ctxmenu" id="tbctx">
+  <div class="ci" data-act="taskmgr">任务管理器</div>
+  <div class="ci" data-act="settings">任务栏设置</div>
+  <div class="ci" data-act="autohide">自动隐藏任务栏</div>
+  <div class="sep"></div>
+  <div class="ci" data-act="desktop">显示桌面</div>
+</div>
+
+<div class="snap-preview" id="snapPreview"></div>
+
 <div id="winlayer"></div>
 
 <!-- 程序右键菜单 -->
@@ -436,6 +578,8 @@
   <div class="ci" data-act="open"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>打开</div>
   <div class="ci" data-act="desktop"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span id="ctxDesktopLabel">创建桌面图标</span></div>
   <div class="ci" data-act="props"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>属性</div>
+  <div class="ci" data-act="pin"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6M12 14v7"/></svg><span id="ctxPinLabel">固定到开始</span></div>
+  <div class="ci" data-act="arrange"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>自动排列图标</div>
   <div class="sep"></div>
   <div class="ci danger" data-act="delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span id="ctxDeleteLabel">卸载</span></div>
   <div class="ci" data-act="refresh" style="display:none"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>刷新</div>
@@ -476,8 +620,10 @@ const G = {
   app:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>',
   min:'<svg viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   max:'<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-  restore:'<svg viewBox="0 0 24 24"><rect x="8" y="4" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="8" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+  restore:'<svg viewBox="0 0 24 24"><rect x="8" y="4" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="8" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  action:'<svg viewBox="0 0 24 24"><path d="M12 3l1.6 2.4 2.8-.5.7 2.8 2.6 1.2-1 2.7 1 2.7-2.6 1.2-.7 2.8-2.8-.5L12 21l-1.6-2.4-2.8.5-.7-2.8-2.6-1.2 1-2.7-1-2.7 2.6-1.2.7-2.8 2.8.5z"/><circle cx="12" cy="12" r="3"/></svg>'
 };
+const TRASH_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 function iconFor(p){
   const s=(p.id+' '+p.name+' '+p.target).toLowerCase();
   if(/ra2|red.?alert|红警|game|游戏|战/.test(s)) return {g:G.game,bg:'linear-gradient(135deg,#7c3aed,#a855f7)'};
@@ -493,6 +639,21 @@ let wins=[], zTop=10, seq=0;
 let desktopIcons=[], ctxProg=null, pendingConfirm=null, lastStatus=null;
 let lastWeather=null, locResultsData=[];
 let calY=new Date().getFullYear(), calM=new Date().getMonth();
+// extended shell state
+let startTab='pinned', cardsData=[], recentItems=[], notifItems=[], thumbEl=null;
+let snapTarget=null;
+const SYSTEM_ACTIONS=[
+  {id:'__act_settings', name:'设置',    act:'settings',  kw:['设置','setting','settings']},
+  {id:'__act_network',  name:'网络',    act:'network',   kw:['网络','network','wifi','wi-fi']},
+  {id:'__act_sound',    name:'声音',    act:'sound',     kw:['声音','音量','sound','audio','volume']},
+  {id:'__act_taskview', name:'任务视图',act:'taskview',  kw:['任务视图','task view','taskview','窗口']},
+  {id:'__act_system',   name:'系统信息',act:'system',    kw:['系统','系统信息','system','此电脑']},
+  {id:'__act_trash',    name:'回收站',  act:'trash',     kw:['回收站','trash','recycle']},
+  {id:'__act_displayoff',name:'关屏',   act:'displayoff',kw:['关屏','关闭屏幕','display off','锁屏']},
+  {id:'__act_desktop',  name:'桌面',    act:'desktop',   kw:['桌面','显示桌面','desktop']},
+  {id:'__act_weather',  name:'天气',    act:'weather',   kw:['天气','weather']},
+  {id:'__act_calendar', name:'日历',    act:'calendar',  kw:['日历','calendar','日期']}
+];
 
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function tick(){
@@ -625,6 +786,10 @@ function hidePanels(){
   $('wxPanel').classList.add('hidden');
   $('calPanel').classList.add('hidden');
   $('netPanel').classList.add('hidden');
+  $('quickPanel').classList.add('hidden');
+  $('notifPanel').classList.add('hidden');
+  $('taskviewPanel').classList.add('hidden');
+  hideThumb();
 }
 function togglePanel(id){
   const el=$(id), show=el.classList.contains('hidden');
@@ -644,6 +809,11 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#wxPanel') && !e.target.closest('#tbWeather')) $('wxPanel').classList.add('hidden');
   if(!e.target.closest('#calPanel') && !e.target.closest('#tbclock')) $('calPanel').classList.add('hidden');
   if(!e.target.closest('#netPanel') && !e.target.closest('#btnNet')) $('netPanel').classList.add('hidden');
+  if(!e.target.closest('#quickPanel') && !e.target.closest('#btnQuick')) $('quickPanel').classList.add('hidden');
+  if(!e.target.closest('#notifPanel') && !e.target.closest('#btnNotif')) $('notifPanel').classList.add('hidden');
+  if(!e.target.closest('#taskviewPanel') && !e.target.closest('#btnTaskView')) $('taskviewPanel').classList.add('hidden');
+  if(!e.target.closest('#tbctx')) $('tbctx').classList.remove('open');
+  if(!e.target.closest('#userMenu') && !e.target.closest('#userMenuBtn')) $('userMenu').classList.remove('open');
 });
 async function refreshNetwork(){
   $('netList').innerHTML='<div class="net-empty">加载中…</div>';
@@ -741,25 +911,86 @@ async function loadWeather(){
 }
 setInterval(loadWeather,10*60*1000); loadWeather();
 
+/* ---------- start menu: pinned / all / recommended + searchable system actions ---------- */
+function pinnedIds(){
+  let v=null;
+  try{ v=JSON.parse(localStorage.getItem('td_pinned')||'null') }catch(err){}
+  if(Array.isArray(v)) return v.map(String);
+  return progs.filter(p=>p.enabled!==false).map(p=>String(p.id));
+}
+function isStartPinned(p){ return pinnedIds().indexOf(String(p.id))>=0 }
+function savePinnedIds(ids){ localStorage.setItem('td_pinned',JSON.stringify(ids)) }
+function togglePinned(p){
+  const ids=pinnedIds(), id=String(p.id), i=ids.indexOf(id);
+  if(i>=0) ids.splice(i,1); else ids.push(id);
+  savePinnedIds(ids); render();
+}
+function pinnedProgs(){
+  const ids=pinnedIds();
+  return ids.map(id=>progs.find(p=>String(p.id)===id))
+            .filter(p=>p&&p.enabled!==false);
+}
+async function refreshRecent(){
+  try{
+    const r=await api('/api/recent');
+    if(r && r.ok) recentItems=Array.isArray(r.items)?r.items:[];
+  }catch(err){}
+  if(startTab==='recommended') render();
+}
+async function clearRecentHistory(){
+  const r=await api('/api/recent',{action:'clear'});
+  if(r && r.ok){ recentItems=[]; render() }
+  else alert('清空失败：'+((r&&r.error)||'请重试'));
+}
+function noteRecent(p){
+  // Embedded windows are opened locally, so record the launch without asking
+  // /api/launch to open a second copy through CDP.
+  if(!p || p.__action || p.type==='native') return;
+  if(!progs.some(x=>String(x.id)===String(p.id))) return;
+  api('/api/recent',{action:'add',item:{id:p.id,name:p.name,type:p.type,target:p.target,icon:p.icon}}).catch(()=>{});
+}
 function visibleProgs(){
   const q=($('searchInput').value||'').trim().toLowerCase();
-  return progs.filter(p=>p.enabled!==false && (!q || p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q)));
+  if(q){
+    const found=progs.filter(p=>p.enabled!==false &&
+      ((p.name||'').toLowerCase().includes(q)||String(p.id||'').toLowerCase().includes(q)));
+    const acts=SYSTEM_ACTIONS.filter(a=>a.kw.some(k=>k.toLowerCase().includes(q)||q.includes(k.toLowerCase())));
+    return found.concat(acts.map(a=>Object.assign({},a,{__action:a.act})));
+  }
+  if(startTab==='all') return progs.filter(p=>p.enabled!==false);
+  if(startTab==='recommended') return recentItems.slice();
+  return pinnedProgs();
+}
+function setStartTab(tab){
+  startTab=tab; sel=0;
+  $('startTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  if(tab==='recommended'){ render(); refreshRecent() } else render();
 }
 function render(){
-  const list=visibleProgs();
+  hideThumb();
+  const q=($('searchInput').value||'').trim();
+  const list=visibleProgs(); cardsData=list.slice();
+  $('startSec').textContent=q?'搜索结果':(startTab==='all'?'所有应用':(startTab==='recommended'?'推荐的项目':'已固定'));
+  $('startTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===startTab && !q));
+  $('recentBar').style.display=(startTab==='recommended'&&!q)?'flex':'none';
   const pin=$('pinned'); pin.innerHTML=''; cards=[];
   if(!list.length){
-    const q=($('searchInput').value||'').trim();
-    pin.innerHTML='<div class="empty">'+(q?'没有匹配的应用':'还没有添加程序<br><span style="font-size:12px;opacity:.7">请在手机或电脑上打开「直通桌面」应用，在“程序列表”里添加</span>')+'</div>';
+    const emptyMsg = q ? '没有匹配的应用或操作'
+      : startTab==='recommended' ? '暂无最近使用的项目'
+      : startTab==='all' ? '还没有添加程序'
+      : '没有固定到开始的项目<br><span style="font-size:12px;opacity:.7">在应用右键菜单中选择「固定到开始」</span>';
+    pin.innerHTML='<div class="empty">'+emptyMsg+'</div>';
   }
   list.forEach((p,i)=>{
-    const ic=iconFor(p);
+    const ic=p.__action?{g:G.action,bg:'linear-gradient(135deg,#334155,#64748b)',action:true}:iconFor(p);
     const el=document.createElement('div');
     el.className='app'+(i===sel?' sel':'');
-    el.innerHTML='<div class="ic" style="background:'+ic.bg+'">'+ic.g+'</div><div class="nm">'+esc(p.name)+'</div>';
+    el.innerHTML='<div class="ic'+(ic.action?' action':'')+'" style="background:'+ic.bg+'">'+ic.g+'</div><div class="nm">'+esc(p.name)+'</div>';
     el.onclick=()=>{sel=i;launch()};
     el.onmouseenter=()=>select(i);
-    el.addEventListener('contextmenu',ev=>{ ev.preventDefault(); ev.stopPropagation(); sel=i; select(i); showCtx(ev.clientX,ev.clientY,p) });
+    if(!p.__action) el.addEventListener('contextmenu',ev=>{
+      ev.preventDefault(); ev.stopPropagation(); sel=i; select(i); showCtx(ev.clientX,ev.clientY,p);
+    });
     pin.appendChild(el); cards.push(el);
   });
   const tb=$('tbcenter'); tb.innerHTML='';
@@ -768,9 +999,15 @@ function render(){
   sb.innerHTML='<div class="win"><i></i><i></i><i></i><i></i></div>';
   sb.onclick=toggleStart; tb.appendChild(sb);
   const se=document.createElement('button');
-  se.className='tb-search'; se.title='搜索应用';
+  se.className='tb-search'; se.title='搜索应用与系统操作';
   se.innerHTML='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
-  se.onclick=()=>setOpen(true); tb.appendChild(se);
+  se.onclick=e=>{ e.stopPropagation(); setOpen(true); setTimeout(()=>{ if($('searchInput')) $('searchInput').focus() },0) };
+  tb.appendChild(se);
+  const tv=document.createElement('button');
+  tv.className='tb-btn'; tv.id='btnTaskView'; tv.title='任务视图';
+  tv.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#e8eef8" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M3 9h18M9 9v9"/></svg>';
+  tv.onclick=e=>{ e.stopPropagation(); toggleTaskView() };
+  tb.appendChild(tv);
   wins.forEach(w=>{
     const b=document.createElement('button');
     const ic=iconFor(w);
@@ -778,12 +1015,15 @@ function render(){
     b.title=w.name+(w.min?'（已最小化 · 点击恢复）':'（点击最小化）');
     b.innerHTML='<div class="ic" style="background:'+ic.bg+'">'+ic.g+'</div>'+(w.min?'':'<span class="rundot"></span>');
     b.onclick=()=>{ if(w.min) restoreWin(w); else if(w.el.classList.contains('focused')) minimizeWin(w); else focusWin(w) };
+    b.onmouseenter=()=>showThumb(w,b);
+    b.onmouseleave=hideThumb;
     tb.appendChild(b);
   });
+  if(!$('taskviewPanel').classList.contains('hidden')) renderTaskView();
   select(Math.min(sel,Math.max(0,list.length-1)));
 }
 function select(i){
-  const list=visibleProgs(); if(!list.length)return;
+  const list=cardsData; if(!list.length)return;
   sel=(i+list.length)%list.length;
   cards.forEach((c,k)=>c.classList.toggle('sel',k===sel));
   if(cards[sel])cards[sel].scrollIntoView({block:'nearest'});
@@ -798,6 +1038,7 @@ async function load(){
     lastStatus=s;
     progs=s.programs||[];
     if(s.config && Array.isArray(s.config.desktop_icons)) desktopIcons=s.config.desktop_icons;
+    updateQuickDisplay();
     render(); renderDeskIcons();
   }catch(e){$('pinned').innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>'}
 }
@@ -866,8 +1107,28 @@ function bindWin(w){
     let x=e.clientX-drag.x, y=e.clientY-drag.y;
     el.style.left=Math.max(0,Math.min(maxX,x))+'px';
     el.style.top=Math.max(0,Math.min(maxY,y))+'px';
+    drag.snap=snapEdge(e.clientX,e.clientY);
+    updateSnapPreview(drag.snap);
   });
-  const end=e=>{ if(drag){ drag=null; try{ bar.releasePointerCapture(e.pointerId) }catch(err){} } };
+  const end=e=>{
+    if(drag){
+      const snap=drag.snap;
+      drag=null;
+      updateSnapPreview(null);
+      try{ bar.releasePointerCapture(e.pointerId) }catch(err){}
+      if(snap==='top'){
+        if(!w.max) toggleMaxWin(w);
+      }else if(snap==='left'||snap==='right'){
+        w.normal={left:el.style.left,top:el.style.top,width:el.style.width,height:el.style.height};
+        w.max=false; el.classList.remove('max');
+        const btn=el.querySelector('.awmax'); btn.innerHTML=G.max; btn.title='最大化';
+        el.style.left=snap==='left'?'0px':'50vw';
+        el.style.top='0px'; el.style.width='50vw';
+        el.style.height='calc(100vh - 48px)'; el.style.borderRadius='0';
+        focusWin(w);
+      }
+    }
+  };
   bar.addEventListener('pointerup',end);
   bar.addEventListener('pointercancel',end);
   bar.addEventListener('dblclick',e=>{
@@ -930,25 +1191,40 @@ function toggleMaxWin(w){
 function minimizeWin(w){ w.min=true; w.el.classList.add('hidden'); render() }
 function restoreWin(w){ w.min=false; w.el.classList.remove('hidden'); focusWin(w); render() }
 function closeWin(w){
-  w.frame.src='about:blank';
+  if(w.frame) w.frame.src='about:blank';
   w.el.remove();
   wins=wins.filter(x=>x!==w);
   const i=running.findIndex(x=>x.id===w.id&&x.url===w.target);
   if(i>=0) running.splice(i,1);
+  hideThumb();
   render();
 }
 function closeAll(){ wins.slice().forEach(closeWin) }
 async function launch(){
-  const list=visibleProgs(); if(!list.length)return;
+  const item=cardsData[sel]||visibleProgs()[sel]; if(!item)return;
+  if(item.__action){ setOpen(false); executeSystemAction(item.act); return }
   // Programs run inside an embedded iframe on the desktop (kiosk has no WM),
   // instead of opening a separate Chromium window.
-  if(list[sel].type==='native'){
+  if(item.type==='native'){
     // native programs (kodi etc.) still need the backend launcher
-    const r=await api('/api/launch',{id:list[sel].id});
+    const r=await api('/api/launch',{id:item.id});
     if(!r.ok){alert('启动失败：'+(r.error||''));return}
     setOpen(false); return;
   }
-  openProg(list[sel]);
+  openProg(item);
+  noteRecent(item);
+}
+function executeSystemAction(act){
+  if(act==='settings'){ setOpen(false); openSettingsWindow() }
+  else if(act==='network'){ setOpen(false); togglePanel('netPanel') }
+  else if(act==='sound'){ setOpen(false); hidePanels(); openSound() }
+  else if(act==='taskview'){ setOpen(false); toggleTaskView() }
+  else if(act==='system'){ setOpen(false); openSystemWindow() }
+  else if(act==='trash'){ setOpen(false); openTrashWindow() }
+  else if(act==='displayoff'){ setOpen(false); api('/api/display/off',{}) }
+  else if(act==='desktop'){ setOpen(false); showDesktop() }
+  else if(act==='weather'){ setOpen(false); togglePanel('wxPanel') }
+  else if(act==='calendar'){ setOpen(false); togglePanel('calPanel') }
 }
 function setOpen(v){
   open=v;
@@ -983,11 +1259,12 @@ function renderDeskIcons(){
     el.ondblclick=e=>{ e.stopPropagation(); el.classList.remove('sel');
       const p=Object.assign({},d,{type:d.type||'web'});
       if(p.type==='native') api('/api/launch',{id:p.id}).then(r=>{ if(!r.ok) alert('启动失败：'+(r.error||'')) });
-      else openProg(p);
+      else { openProg(p); noteRecent(p) }
     };
     el.addEventListener('contextmenu',ev=>{ ev.preventDefault(); ev.stopPropagation(); showDeskCtx(ev.clientX,ev.clientY,d,idx,el) });
     wrap.appendChild(el);
   });
+  if(localStorage.getItem('td_icon_pos')) arrangeDesktopIcons(); else applyIconPositions();
 }
 
 /* ============ 程序右键菜单 ============ */
@@ -995,23 +1272,25 @@ function ctxSetItems(show){
   // 按 data-act 精确显示/隐藏菜单项；show 为要显示的数据项集合
   const m=$('ctxmenu');
   m.querySelectorAll('.ci').forEach(x=>{ x.style.display=show.indexOf(x.dataset.act)>=0?'':'none' });
-  const sep=m.querySelector('.sep'); if(sep) sep.style.display=show.indexOf('delete')>=0?'':'none';
+  const sep=m.querySelector('.sep');
+  if(sep) sep.style.display=(show.indexOf('delete')>=0||show.indexOf('arrange')>=0)?'':'none';
 }
 function ctxFullItems(){ ctxSetItems(['open','desktop','props','delete']) }
 function showBlankCtx(x,y){
-  // 桌面空白处右键：只显示「刷新」
-  ctxProg=null; ctxSetItems(['refresh']);
+  // 桌面空白处右键：刷新 + 自动排列图标
+  ctxProg=null; ctxSetItems(['refresh','arrange']);
   const m=$('ctxmenu'); m.classList.add('open');
   const w=m.offsetWidth,h=m.offsetHeight;
   m.style.left=Math.max(4,Math.min(x,window.innerWidth-w-4))+'px';
   m.style.top=Math.max(4,Math.min(y,window.innerHeight-h-4))+'px';
 }
 function showCtx(x,y,p){
-  ctxFullItems();
+  ctxSetItems(['open','desktop','props','pin','delete']);
   ctxProg=p;
   const onDesk=desktopIcons.some(d=>d.id===p.id);
   $('ctxDesktopLabel').textContent=onDesk?'删除':'创建桌面图标';
   $('ctxDeleteLabel').textContent='卸载程序';
+  $('ctxPinLabel').textContent=isStartPinned(p)?'从开始取消固定':'固定到开始';
   const m=$('ctxmenu'); m.classList.add('open');
   const w=m.offsetWidth,h=m.offsetHeight;
   m.style.left=Math.max(4,Math.min(x,window.innerWidth-w-4))+'px';
@@ -1045,11 +1324,18 @@ function showSysCtx(x,y,p){
   m.style.top=Math.max(4,Math.min(y,window.innerHeight-h-4))+'px';
 }
 function isPinned(p){ return desktopIcons.some(d=>d.id===p.id) }
-function toggleDesktopIcon(p){
+async function toggleDesktopIcon(p){
   const i=desktopIcons.findIndex(d=>d.id===p.id);
-  if(i>=0) desktopIcons.splice(i,1);
+  if(i>=0){
+    const d=desktopIcons[i];
+    // 删除桌面快捷方式：先放进回收站，保证之后可以真实还原
+    await trashAdd({id:d.id,name:d.name,type:d.type||'web',target:d.target||'',icon:d.icon||'▣',origin:'desktop'});
+    desktopIcons.splice(i,1);
+  }
   else desktopIcons.push({id:p.id,name:p.name,type:p.type,target:p.target,icon:p.icon||'▣'});
-  saveConfig().then(ok=>{ if(ok){ renderDeskIcons(); render(); } });
+  const ok=await saveConfig();
+  if(ok){ renderDeskIcons(); render(); }
+  else alert('保存失败，请重试');
 }
 async function saveConfig(){
   const cfg=(lastStatus&&lastStatus.config)||{};
@@ -1076,7 +1362,9 @@ function askConfirm(title,desc,onOk){
 }
 function closeConfirm(){ $('confirmMask').classList.remove('open'); pendingConfirm=null }
 function deleteProgram(p){
-  askConfirm('卸载程序','确定要卸载「'+p.name+'」吗？开始菜单和桌面图标会一并移除。',async()=>{
+  askConfirm('卸载程序','确定要卸载「'+p.name+'」吗？开始菜单和桌面图标会一并移除，并可在回收站还原。',async()=>{
+    // 先入回收站，后端会同步移除程序与对应桌面图标，随后再执行原删除逻辑
+    await trashAdd({id:p.id,name:p.name,type:p.type||'web',target:p.target||'',icon:p.icon||'▣',origin:'program'});
     progs=progs.filter(x=>x.id!==p.id);
     desktopIcons=desktopIcons.filter(d=>d.id!==p.id);
     const ok=await saveConfig();
@@ -1088,11 +1376,12 @@ function deleteProgram(p){
 $('ctxmenu').addEventListener('click',e=>{
   const item=e.target.closest('.ci'); if(!item)return;
   const act=item.dataset.act;
-  if(act!=='refresh' && !ctxProg) return;
+  if(act!=='refresh' && act!=='arrange' && !ctxProg) return;
   e.stopPropagation();
   const p=ctxProg;
   hideCtx();
-  if(act==='refresh'){
+  if(act==='arrange'){ arrangeDesktopIcons() }
+  else if(act==='refresh'){
     load().then(()=>{
       document.querySelectorAll('.dicon').forEach(x=>{
         x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash');
@@ -1106,6 +1395,7 @@ $('ctxmenu').addEventListener('click',e=>{
     setOpen(false);
   }else if(act==='desktop'){ toggleDesktopIcon(p) }
   else if(act==='props'){ showProps(p) }
+  else if(act==='pin'){ togglePinned(p) }
   else if(act==='delete'){
     // 开始菜单与桌面图标右键统一：都是卸载程序（deleteProgram 会同步移除其桌面图标和窗口）
     deleteProgram(p);
@@ -1142,15 +1432,40 @@ async function loadAudio(){
     });
     if(!(a.sinks||[]).length) box.innerHTML='<div class="hint2">没有可用输出设备</div>';
     const s=(a.sinks||[]).find(x=>x.name===cur)||(a.sinks||[])[0];
-    if(s){ $('soundVolume').value=s.volume; $('soundVolText').textContent=s.volume+'%'; $('soundMute').checked=s.mute }
+    if(s) syncAudioControls(s.volume,s.mute);
+    updateQuickSound();
   }catch(e){ $('soundHint').textContent='音频读取失败：'+e.message }
+}
+function syncAudioControls(vol,mute){
+  const v=Math.max(0,Math.min(100,Number(vol)||0));
+  $('soundVolume').value=v; $('soundVolText').textContent=v+'%'; $('soundMute').checked=!!mute;
+  $('quickVolume').value=v; $('quickVolText').textContent=v+'%'; $('quickMute').checked=!!mute;
+}
+async function applyVolume(v){
+  const n=Math.max(0,Math.min(100,Number(v)||0));
+  $('soundVolText').textContent=n+'%'; $('quickVolText').textContent=n+'%';
+  $('soundVolume').value=n; $('quickVolume').value=n;
+  await api('/api/audio',{action:'volume',sink:currentSink(),volume:n});
+}
+async function applyMute(m){
+  $('soundMute').checked=!!m; $('quickMute').checked=!!m;
+  await api('/api/audio',{action:'mute',sink:currentSink(),mute:!!m});
+}
+function sinkDesc(){
+  if(!soundInfo) return '';
+  const cur=currentSink();
+  const s=(soundInfo.sinks||[]).find(x=>x.name===cur)||(soundInfo.sinks||[])[0];
+  return s?(s.desc||s.name||''):'';
 }
 function openSound(){ $('soundPanel').classList.remove('hidden'); loadAudio() }
 function closeSound(){ $('soundPanel').classList.add('hidden') }
 $('btnSound').onclick=e=>{ e.stopPropagation(); $('soundPanel').classList.contains('hidden')?openSound():closeSound() };
-$('soundVolume').oninput=e=>{ $('soundVolText').textContent=e.target.value+'%' };
-$('soundVolume').onchange=async e=>{ await api('/api/audio',{action:'volume',sink:currentSink(),volume:+e.target.value}) };
-$('soundMute').onchange=async e=>{ await api('/api/audio',{action:'mute',sink:currentSink(),mute:e.target.checked}) };
+$('soundVolume').oninput=e=>{ $('soundVolText').textContent=e.target.value+'%'; $('quickVolText').textContent=e.target.value+'%'; $('quickVolume').value=e.target.value };
+$('soundVolume').onchange=e=>applyVolume(e.target.value);
+$('soundMute').onchange=e=>applyMute(e.target.checked);
+$('quickVolume').oninput=e=>{ $('quickVolText').textContent=e.target.value+'%'; $('soundVolText').textContent=e.target.value+'%'; $('soundVolume').value=e.target.value };
+$('quickVolume').onchange=e=>applyVolume(e.target.value);
+$('quickMute').onchange=e=>applyMute(e.target.checked);
 // 桌面空白处右键：显示「刷新」
 $('desktop').addEventListener('contextmenu',e=>{
   if(e.target.closest('.dicon')) return;  // 图标有自己的菜单
@@ -1161,7 +1476,7 @@ $('desktop').addEventListener('contextmenu',e=>{
 document.addEventListener('click',e=>{
   const t=e.target;
   if(!t.closest('#soundPanel') && !t.closest('#btnSound')) closeSound();
-  if(!t.closest('.dicon')) document.querySelectorAll('.dicon.sel').forEach(x=>x.classList.remove('sel'));
+  if(!t.closest('.dicon') && !justDragged) document.querySelectorAll('.dicon.sel').forEach(x=>x.classList.remove('sel'));
   if(open && !t.closest('#start') && !t.closest('.taskbar') && !t.closest('#soundPanel')) setOpen(false);
 });
 
@@ -1170,8 +1485,13 @@ document.addEventListener('keydown',e=>{
   if(k==='Escape' && !$('wxPanel').classList.contains('hidden') && !$('wxSetView').classList.contains('hidden')){
     closeLocModal(); e.preventDefault(); return;
   }
-  if(k==='Escape' && (!$('wxPanel').classList.contains('hidden')||!$('calPanel').classList.contains('hidden')||!$('netPanel').classList.contains('hidden'))){
+  if(k==='Escape' && (!$('wxPanel').classList.contains('hidden')||!$('calPanel').classList.contains('hidden')||
+     !$('netPanel').classList.contains('hidden')||!$('quickPanel').classList.contains('hidden')||
+     !$('notifPanel').classList.contains('hidden')||!$('taskviewPanel').classList.contains('hidden'))){
     hidePanels(); e.preventDefault(); return;
+  }
+  if(k==='Escape'){
+    $('userMenu').classList.remove('open'); $('tbctx').classList.remove('open');
   }
   // Windows are open: Esc/Back closes the topmost one; other keys go to the iframe itself.
   if(wins.length){
@@ -1202,7 +1522,13 @@ document.addEventListener('keydown',e=>{
   else if(['Escape','Backspace','GoBack'].includes(k)){setOpen(false);e.preventDefault()}
 });
 $('searchInput').addEventListener('input',()=>{sel=0;render()});
-$('searchInput').addEventListener('focus',e=>e.target.blur());
+$('startTabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tab]'); if(!b)return;
+  e.stopPropagation();
+  $('searchInput').value='';
+  setStartTab(b.dataset.tab);
+});
+$('clearRecent').onclick=e=>{ e.stopPropagation(); clearRecentHistory() };
 document.querySelectorAll('.dicon').forEach(el=>{
   // 仅桌面固有图标在此绑定（程序快捷方式由 renderDeskIcons 单独绑定）
   if(el.dataset.desk!==undefined) return;
@@ -1218,38 +1544,46 @@ document.querySelectorAll('.dicon').forEach(el=>{
     showSysCtx(ev.clientX,ev.clientY,sysIconProg(el));
   });
 });
+applyIconPositions();
 function sysIconKind(el){
+  if(el.dataset.sys) return el.dataset.sys;
+  if(el.dataset.trash) return 'trash';
   if(el.dataset.browser) return 'browser';
   if(el.dataset.fnos) return 'fnos';
-  return 'start';
+  return 'apps';
 }
 function sysIconName(el){ return (el.querySelector('.lb')?.textContent||'').trim() }
 function sysIconOpen(el){
   openSysIcon(sysIconKind(el));
 }
-// 供管理页程序控制调用：按类型打开桌面固有图标（computer/apps 打开开始菜单，其余打开对应窗口）
+// 供管理页程序控制调用：此电脑打开系统信息窗口，回收站打开回收站，应用打开开始菜单
 function openSysIcon(kind){
   if(kind==='browser') openBrowser();
   else if(kind==='fnos') openFnOS();
-  else setOpen(true); // computer / apps -> 打开开始菜单
+  else if(kind==='computer') openSystemWindow();
+  else if(kind==='trash') openTrashWindow();
+  else setOpen(true); // apps
 }
 function closeSysIcon(kind){
-  if(kind==='computer'||kind==='apps'){ setOpen(false); return }
-  const id = kind==='browser' ? '__browser__' : (kind==='fnos' ? '__fnos__' : null);
+  if(kind==='apps'){ setOpen(false); return }
+  const id=kind==='browser'?'__browser__':kind==='fnos'?'__fnos__'
+          :kind==='computer'?'__system__':kind==='trash'?'__trash__':null;
   if(id){ const w=wins.find(x=>x.id===id); if(w) closeWin(w) }
 }
 function sysIconRun(kind){
-  if(kind==='computer'||kind==='apps') return !!open;
-  const id = kind==='browser' ? '__browser__' : (kind==='fnos' ? '__fnos__' : null);
+  if(kind==='apps') return !!open;
+  const id=kind==='browser'?'__browser__':kind==='fnos'?'__fnos__'
+          :kind==='computer'?'__system__':kind==='trash'?'__trash__':null;
   return id ? wins.some(w=>w.id===id) : false;
 }
-// 管理页程序控制读取桌面四个固有图标及其运行状态
+// 管理页程序控制读取桌面固有图标及其运行状态（含回收站）
 function desktopSysIcons(){
   const list=[
     {kind:'computer', name:'此电脑', glyph:'icons/computer.svg'},
     {kind:'apps',     name:'应用',   glyph:'icons/apps.svg'},
     {kind:'browser',  name:'浏览器', glyph:'icons/browser.svg'},
-    {kind:'fnos',     name:'飞牛web',glyph:'icons/fnos.png'}
+    {kind:'fnos',     name:'飞牛web',glyph:'icons/fnos.png'},
+    {kind:'trash',    name:'回收站', glyph:'data:image/svg+xml,'+encodeURIComponent(TRASH_SVG)}
   ];
   list.forEach(x=>{ x.id='@sys:'+x.kind; x.type='sys'; x.target=''; x.run=sysIconRun(x.kind) });
   return JSON.stringify(list);
@@ -1258,18 +1592,412 @@ function sysIconProg(el){
   const k=sysIconKind(el), name=sysIconName(el);
   const target=k==='browser'?(location.origin+BASE+'/browser.html')
             :k==='fnos'?'http://127.0.0.1:5666/'
-            :'';
+            :k==='computer'?'/api/system':k==='trash'?'/api/trash':'';
   return { id:'__sys_'+k, name:name, type:'web', target:target, icon:'★', __sys:true, __sysKind:k, __sysEl:el };
 }
-$('btnHome').onclick=async()=>{ if(wins.length)closeAll(); else await api('/api/home',{}); setTimeout(load,300) };
-$('btnPower').onclick=async()=>{await api('/api/display/off',{})};
-$('btnSettings').onclick=e=>{
-  e.stopPropagation(); setOpen(false);
+function showDesktop(){
+  if(wins.length) closeAll();
+  api('/api/home',{}); setTimeout(load,300);
+}
+function openSettingsWindow(){
+  setOpen(false);
   openProg({ id:'__settings__', name:'设置', type:'web',
              target:location.origin+BASE+'/?noPreview=1' });
+}
+$('btnHome').onclick=e=>{ e.stopPropagation(); showDesktop() };
+$('btnPower').onclick=async()=>{await api('/api/display/off',{})};
+$('btnSettings').onclick=e=>{ e.stopPropagation(); openSettingsWindow() };
+
+/* ============ 快速设置 / 通知中心 ============ */
+function toggleQuick(){
+  const show=$('quickPanel').classList.contains('hidden');
+  hidePanels();
+  if(show){ $('quickPanel').classList.remove('hidden'); refreshQuick() }
+}
+$('btnQuick').onclick=e=>{ e.stopPropagation(); toggleQuick() };
+$('quickRefresh').onclick=e=>{ e.stopPropagation(); refreshQuick() };
+function refreshQuick(){ updateQuickNet(); refreshQuickSound(); updateQuickDisplay() }
+async function updateQuickNet(){
+  $('quickNetText').textContent='读取中…';
+  try{
+    const r=await api('/api/network');
+    const links=(r.links||[]).filter(x=>x.name!=='lo'&&x.name!=='docker0'&&!x.name.startsWith('br-')&&!x.name.startsWith('veth'));
+    let text='未发现可用网卡';
+    for(const l of links){
+      const v4=(l.ipv4||[]).map(a=>typeof a==='string'?a:(a&&a.address)||'').filter(Boolean)[0];
+      if(v4){ text=l.name+' · '+v4; break }
+    }
+    $('quickNetText').textContent=text;
+  }catch(err){ $('quickNetText').textContent='读取失败' }
+}
+function updateQuickSound(){ $('quickSoundText').textContent=sinkDesc()||'默认输出设备' }
+async function refreshQuickSound(){
+  try{
+    const a=await api('/api/audio');
+    if(!a||!a.ok) return;
+    soundInfo=a; updateQuickSound();
+    const cur=currentSink();
+    const s=(a.sinks||[]).find(x=>x.name===cur)||(a.sinks||[])[0];
+    if(s) syncAudioControls(s.volume,s.mute);
+  }catch(err){}
+}
+function displayActive(){ return !!(lastStatus&&lastStatus.display&&lastStatus.display.service==='active') }
+function updateQuickDisplay(){
+  const on=displayActive();
+  $('quickDisplayLabel').textContent=on?'大屏已开启':'大屏已关闭';
+  $('quickDisplayText').textContent=on?'点击关闭大屏':'点击开启大屏';
+  $('btnPower').title=on?'关闭大屏':'开启大屏';
+}
+async function toggleDisplay(){
+  const on=displayActive();
+  try{
+    const r=await api(on?'/api/display/off':'/api/display/on',{});
+    if(!r || r.ok===false) throw new Error((r&&r.error)||'操作失败');
+    if(lastStatus&&lastStatus.display) lastStatus.display.service=on?'inactive':'active';
+    updateQuickDisplay();
+  }catch(err){ alert('切换大屏失败：'+(err.message||err)) }
+}
+$('quickNetTile').onclick=e=>{ e.stopPropagation(); setOpen(false); togglePanel('netPanel') };
+$('quickSoundTile').onclick=e=>{ e.stopPropagation(); setOpen(false); hidePanels(); openSound() };
+$('quickDisplayTile').onclick=e=>{ e.stopPropagation(); toggleDisplay() };
+$('quickTaskTile').onclick=e=>{ e.stopPropagation(); setOpen(false); toggleTaskView() };
+$('quickSystemTile').onclick=e=>{ e.stopPropagation(); setOpen(false); openSystemWindow() };
+$('quickTrashTile').onclick=e=>{ e.stopPropagation(); setOpen(false); openTrashWindow() };
+$('quickSettingsTile').onclick=e=>{ e.stopPropagation(); openSettingsWindow() };
+
+function fmtNotifTime(ts){
+  const d=new Date(Number(ts)*1000);
+  if(!Number.isFinite(d.getTime())) return '';
+  const p=n=>String(n).padStart(2,'0');
+  return p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function updateNotifBadge(n){
+  const v=Math.max(0,Number(n)||0), b=$('notifBadge');
+  b.textContent=v>9?'9+':String(v);
+  b.classList.toggle('hidden',v===0);
+}
+function renderNotifications(){
+  const box=$('notifList');
+  if(!notifItems.length){ box.innerHTML='<div class="np-empty">暂无通知</div>'; return }
+  box.innerHTML=notifItems.map(n=>
+    '<div class="np-item'+(n.read?'':' unread')+'" data-id="'+esc(n.id)+'">'+
+      '<div class="np-top"><b>'+esc(n.title||'通知')+'</b><time>'+esc(fmtNotifTime(n.ts))+'</time></div>'+
+      '<div class="np-body">'+esc(n.body||'')+'</div></div>').join('');
+  box.querySelectorAll('.np-item').forEach(el=>{
+    el.onclick=async()=>{
+      try{
+        const r=await api('/api/notifications',{action:'read',id:el.dataset.id});
+        if(r&&r.ok){ notifItems=r.items||[]; updateNotifBadge(r.unread); renderNotifications() }
+      }catch(err){}
+    };
+  });
+}
+async function refreshNotifications(){
+  try{
+    const r=await api('/api/notifications');
+    if(!r||!r.ok) return;
+    notifItems=r.items||[];
+    renderNotifications(); updateNotifBadge(r.unread);
+  }catch(err){}
+}
+function toggleNotif(){
+  const show=$('notifPanel').classList.contains('hidden');
+  hidePanels();
+  if(!show) return;
+  $('notifPanel').classList.remove('hidden');
+  refreshNotifications();
+  api('/api/notifications',{action:'read'}).then(r=>{
+    if(r&&r.ok){ notifItems=r.items||[]; renderNotifications(); updateNotifBadge(r.unread) }
+  }).catch(()=>{});
+}
+$('btnNotif').onclick=e=>{ e.stopPropagation(); toggleNotif() };
+$('notifClear').onclick=async e=>{
+  e.stopPropagation();
+  try{
+    const r=await api('/api/notifications',{action:'clear'});
+    if(r&&r.ok){ notifItems=[]; renderNotifications(); updateNotifBadge(0) }
+  }catch(err){}
 };
 
+/* ============ 任务视图 + 任务栏窗口缩略预览 ============ */
+function renderTaskView(){
+  const box=$('taskviewList'); if(!box)return;
+  if(!wins.length){ box.innerHTML='<div class="np-empty">当前没有打开的窗口</div>'; return }
+  box.innerHTML=wins.map(w=>{
+    const ic=iconFor(w);
+    return '<div class="tv-card" data-id="'+esc(w.id)+'">'+
+      '<div class="ic" style="background:'+ic.bg+'">'+ic.g+'</div>'+
+      '<div class="meta"><b>'+esc(w.name)+'</b><small>'+esc(w.target||'本地窗口')+'</small></div>'+
+      '<button type="button" class="x" title="关闭窗口">✕</button></div>';
+  }).join('');
+  box.querySelectorAll('.tv-card').forEach(el=>{
+    const w=wins.find(x=>String(x.id)===el.dataset.id); if(!w)return;
+    el.onclick=()=>{ if(w.min) restoreWin(w); else focusWin(w); hidePanels() };
+    el.querySelector('.x').onclick=e=>{ e.stopPropagation(); closeWin(w); renderTaskView() };
+  });
+}
+function toggleTaskView(){
+  const show=$('taskviewPanel').classList.contains('hidden');
+  hidePanels();
+  if(show){ $('taskviewPanel').classList.remove('hidden'); renderTaskView() }
+}
+$('taskviewRefresh').onclick=e=>{ e.stopPropagation(); renderTaskView() };
+function showThumb(w,btn){
+  hideThumb();
+  if(w.min || !w.target) return;
+  const r=btn.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.className='winthumb';
+  el.innerHTML='<iframe title="窗口预览" src="'+esc(w.target)+'"></iframe><div class="tcap">'+esc(w.name)+'</div>';
+  el.style.left=Math.max(4,Math.min(r.left,window.innerWidth-224))+'px';
+  let top=r.top-138; if(top<4) top=r.bottom+6;
+  el.style.top=top+'px';
+  document.body.appendChild(el); thumbEl=el;
+}
+function hideThumb(){ if(thumbEl){ thumbEl.remove(); thumbEl=null } }
+window.addEventListener('resize',()=>hideThumb());
+
+/* ============ 窗口边缘贴靠 ============ */
+function snapEdge(x,y){
+  const T=12;
+  if(y<=T) return 'top';
+  if(x<=T) return 'left';
+  if(x>=window.innerWidth-T) return 'right';
+  return null;
+}
+function updateSnapPreview(snap){
+  snapTarget=snap;
+  const el=$('snapPreview'); if(!el)return;
+  if(!snap){ el.style.display='none'; return }
+  const h=Math.max(0,window.innerHeight-48);
+  el.style.left=(snap==='right'?'50vw':'0px');
+  el.style.top='0px'; el.style.width='50vw'; el.style.height=h+'px';
+  if(snap==='top'){ el.style.left='0px'; el.style.width='100vw' }
+  el.style.display='block';
+}
+
+/* ============ 系统信息窗口 / 回收站窗口 ============ */
+function openCustomWindow(id,name,target,buildBody){
+  const exist=wins.find(w=>w.id===id);
+  if(exist){ if(exist.min) restoreWin(exist); else focusWin(exist); return exist }
+  const el=document.createElement('div');
+  el.className='appwin focused';
+  el.innerHTML='<div class="awbar"><span class="awtitle"></span>'+
+    '<button class="awbtn icon awmin" title="最小化到任务栏">'+G.min+'</button>'+
+    '<button class="awbtn icon awmax" title="最大化">'+G.max+'</button>'+
+    '<button class="awbtn close" title="关闭窗口">✕</button></div>'+
+    '<div class="winbody"></div>'+
+    '<div class="rs rs-n" data-rs="n"></div><div class="rs rs-s" data-rs="s"></div>'+
+    '<div class="rs rs-w" data-rs="w"></div><div class="rs rs-e" data-rs="e"></div>'+
+    '<div class="rs rs-nw" data-rs="nw"></div><div class="rs rs-ne" data-rs="ne"></div>'+
+    '<div class="rs rs-sw" data-rs="sw"></div><div class="rs rs-se" data-rs="se"></div>';
+  $('winlayer').appendChild(el);
+  el.style.transform='none';
+  el.style.width='min(760px,90vw)'; el.style.height='min(540px,calc(100vh - 120px))';
+  const w={id:id,name:name,type:'sys',target:target,el:el,frame:null,min:false,max:false,normal:null};
+  el.querySelector('.awtitle').textContent=name;
+  const off=(seq++%6)*28;
+  const maxX=Math.max(0,window.innerWidth-el.offsetWidth);
+  const maxY=Math.max(0,window.innerHeight-48-el.offsetHeight);
+  el.style.left=Math.max(0,Math.min(maxX,(window.innerWidth-el.offsetWidth)/2+off))+'px';
+  el.style.top=Math.max(0,Math.min(maxY,(window.innerHeight-48-el.offsetHeight)/2+off))+'px';
+  wins.push(w); bindWin(w); focusWin(w); render();
+  if(buildBody) buildBody(el.querySelector('.winbody'),w);
+  return w;
+}
+function fmtBytes(n){
+  let v=Number(n)||0; if(v<=0) return '0 B';
+  const u=['B','KB','MB','GB','TB']; let i=0;
+  while(v>=1024 && i<u.length-1){ v/=1024; i++ }
+  return v.toFixed(i?1:0)+' '+u[i];
+}
+function fmtUptime(sec){
+  let s=Math.max(0,Math.floor(Number(sec)||0));
+  const d=Math.floor(s/86400); s-=d*86400;
+  const h=Math.floor(s/3600); s-=h*3600;
+  const m=Math.floor(s/60);
+  return (d?d+' 天 ':'')+h+' 小时 '+m+' 分钟';
+}
+function pctBar(v){
+  const p=Math.max(0,Math.min(100,Math.round(Number(v)||0)));
+  return '<span class="bar"><i style="width:'+p+'%"></i></span>'+p+'%';
+}
+async function renderSystemInfo(body){
+  const box=body.querySelector('.sysContent'); if(!box)return;
+  try{
+    const r=await api('/api/system');
+    if(!r.ok) throw new Error(r.error||'读取失败');
+    const cpu=r.cpu||{}, mem=r.memory||{}, disks=r.disks||[];
+    const rows=[
+      ['主机名',esc(r.hostname)],['系统',esc(r.os)],['内核',esc(r.kernel)],
+      ['运行时间',esc(fmtUptime(r.uptime))],
+      ['CPU 型号',esc(cpu.model||'未知')],['CPU 核心',esc(cpu.cores||'')+' 核'],
+      ['CPU 使用率',pctBar(cpu.usage)],
+      ['内存',esc(fmtBytes(mem.used))+' / '+esc(fmtBytes(mem.total))+' · '+pctBar(mem.percent)],
+      ['负载',esc((r.load||[]).map(x=>Number(x).toFixed(2)).join(' / '))]
+    ];
+    let html='<div class="sysgrid">'+rows.map(x=>'<b>'+x[0]+'</b><span>'+x[1]+'</span>').join('')+'</div>';
+    html+='<h2>磁盘用量</h2><div class="sysgrid">'+
+      disks.map(d=>'<b>'+esc(d.mount)+'</b><span>'+esc(fmtBytes(d.used))+' / '+esc(fmtBytes(d.total))+' · '+pctBar(d.percent)+'</span>').join('')+
+      '</div>';
+    box.innerHTML=html;
+  }catch(err){ box.innerHTML='<div>读取失败：'+esc(err.message||err)+'</div>' }
+}
+function openSystemWindow(){
+  openCustomWindow('__system__','系统信息','/api/system',body=>{
+    body.innerHTML='<h2>系统信息</h2><div style="margin-bottom:12px"><button type="button" class="sysRefresh">刷新</button></div>'+
+      '<div class="sysContent">加载中…</div>';
+    body.querySelector('.sysRefresh').onclick=()=>renderSystemInfo(body);
+    renderSystemInfo(body);
+  });
+}
+async function trashAdd(item){
+  try{ return await api('/api/trash',{action:'add',item}) }catch(err){ return null }
+}
+async function renderTrash(body){
+  const box=body.querySelector('.trashContent'); if(!box)return;
+  try{
+    const r=await api('/api/trash');
+    if(!r.ok) throw new Error(r.error||'读取失败');
+    const items=r.items||[];
+    if(!items.length){ box.innerHTML='<div>回收站是空的</div>'; return }
+    box.innerHTML=items.map(it=>
+      '<div class="trash-row"><div class="tinfo"><b>'+esc(it.name)+'</b><small>'+
+      esc(it.origin==='desktop'?'桌面快捷方式':'程序')+' · '+esc(it.target||'—')+'</small></div>'+
+      '<button type="button" data-id="'+esc(it.id)+'">还原</button></div>').join('');
+    box.querySelectorAll('button[data-id]').forEach(btn=>{
+      btn.onclick=async()=>{
+        try{
+          const rr=await api('/api/trash',{action:'restore',id:btn.dataset.id});
+          if(!rr.ok) throw new Error(rr.error||'还原失败');
+          await load(); refreshRecent(); renderTrash(body);
+        }catch(err){ alert('还原失败：'+(err.message||err)) }
+      };
+    });
+  }catch(err){ box.innerHTML='<div>读取失败：'+esc(err.message||err)+'</div>' }
+}
+function openTrashWindow(){
+  openCustomWindow('__trash__','回收站','/api/trash',body=>{
+    body.innerHTML='<h2>回收站</h2><div style="margin-bottom:12px"><button type="button" class="trashClear">清空</button></div>'+
+      '<div class="trashContent">加载中…</div>';
+    body.querySelector('.trashClear').onclick=async()=>{
+      try{
+        const r=await api('/api/trash',{action:'clear'});
+        if(!r.ok) throw new Error(r.error||'清空失败');
+        await load(); renderTrash(body);
+      }catch(err){ alert('清空失败：'+(err.message||err)) }
+    };
+    renderTrash(body);
+  });
+}
+
+/* ============ 桌面框选 / 自动排列 / 任务栏右键 / 账户菜单 ============ */
+let justDragged=false;
+function iconKey(el){ return el.dataset.desk!==undefined?('desk:'+el.dataset.desk):('sys:'+(el.dataset.sys||'apps')) }
+function applyIconPositions(){
+  let saved=null;
+  try{ saved=JSON.parse(localStorage.getItem('td_icon_pos')||'null') }catch(err){}
+  if(!Array.isArray(saved)) return;
+  const wrap=document.querySelector('.dicons'); if(!wrap)return;
+  wrap.classList.add('arranged');
+  const map={}; saved.forEach(x=>{ if(x&&x.key) map[x.key]=x });
+  document.querySelectorAll('.dicon').forEach(el=>{
+    const p=map[iconKey(el)];
+    if(p){ el.style.position='absolute'; el.style.left=Number(p.left)+'px'; el.style.top=Number(p.top)+'px' }
+  });
+}
+function arrangeDesktopIcons(){
+  const icons=Array.prototype.slice.call(document.querySelectorAll('.dicon'));
+  const rows=Math.max(1,Math.floor((window.innerHeight-100)/96));
+  const saved=icons.map((el,i)=>{
+    const left=16+Math.floor(i/rows)*96, top=16+(i%rows)*96;
+    el.style.position='absolute'; el.style.left=left+'px'; el.style.top=top+'px';
+    return {key:iconKey(el),left:left,top:top};
+  });
+  const wrap=document.querySelector('.dicons');
+  if(wrap) wrap.classList.add('arranged');
+  localStorage.setItem('td_icon_pos',JSON.stringify(saved));
+}
+(function initDesktopSelection(){
+  const d=$('desktop'), box=$('selbox'); let start=null;
+  const update=(x,y)=>{
+    box.style.left=Math.min(start.x,x)+'px'; box.style.top=Math.min(start.y,y)+'px';
+    box.style.width=Math.abs(x-start.x)+'px'; box.style.height=Math.abs(y-start.y)+'px';
+  };
+  d.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || e.target.closest('.dicon')) return;
+    start={x:e.clientX,y:e.clientY};
+    box.style.display='block'; update(e.clientX,e.clientY);
+  });
+  d.addEventListener('pointermove',e=>{ if(start) update(e.clientX,e.clientY) });
+  const finish=e=>{
+    if(!start)return;
+    const moved=Math.abs(e.clientX-start.x)+Math.abs(e.clientY-start.y)>4;
+    const r=box.getBoundingClientRect();
+    if(moved){
+      document.querySelectorAll('.dicon').forEach(el=>{
+        const ir=el.getBoundingClientRect();
+        const hit=!(ir.right<r.left||ir.left>r.right||ir.bottom<r.top||ir.top>r.bottom);
+        el.classList.toggle('sel',hit);
+      });
+      justDragged=true; setTimeout(()=>{ justDragged=false },80);
+    }
+    start=null; box.style.display='none';
+  };
+  d.addEventListener('pointerup',finish);
+  d.addEventListener('pointercancel',finish);
+})();
+function applyAutohide(){
+  document.querySelector('.taskbar').classList.toggle('autohide',localStorage.getItem('td_autohide')==='1');
+}
+function toggleAutohide(){
+  const on=localStorage.getItem('td_autohide')==='1';
+  localStorage.setItem('td_autohide',on?'0':'1');
+  applyAutohide();
+}
+$('tbctx').addEventListener('click',e=>{
+  const it=e.target.closest('.ci'); if(!it)return;
+  e.stopPropagation();
+  const act=it.dataset.act;
+  $('tbctx').classList.remove('open');
+  if(act==='taskmgr') toggleTaskView();
+  else if(act==='settings') openSettingsWindow();
+  else if(act==='autohide') toggleAutohide();
+  else if(act==='desktop') showDesktop();
+});
+document.querySelector('.taskbar').addEventListener('contextmenu',e=>{
+  if(e.target.closest('button')) return;
+  e.preventDefault(); e.stopPropagation();
+  const m=$('tbctx'); m.classList.add('open');
+  const w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(4,Math.min(e.clientX,window.innerWidth-w-4))+'px';
+  m.style.top=Math.max(4,Math.min(e.clientY,window.innerHeight-h-4))+'px';
+});
+$('userMenuBtn').onclick=e=>{
+  e.stopPropagation();
+  const m=$('userMenu'), show=!m.classList.contains('open');
+  m.classList.toggle('open',show);
+  if(show){
+    const r=e.currentTarget.getBoundingClientRect();
+    m.style.left=Math.max(4,r.left)+'px';
+    m.style.top=Math.max(4,r.top-112)+'px';
+  }
+};
+$('userMenu').addEventListener('click',e=>{
+  const it=e.target.closest('.ci'); if(!it)return;
+  e.stopPropagation();
+  const act=it.dataset.act;
+  $('userMenu').classList.remove('open');
+  if(act==='lock') api('/api/display/off',{});
+  else if(act==='settings') openSettingsWindow();
+  // act==='close': 仅关闭此小菜单
+});
+
 setOpen(false);
+applyAutohide();
+refreshRecent();
+refreshNotifications();
+setInterval(refreshNotifications,5000);
 load();
 setInterval(load,15000);
 </script>
