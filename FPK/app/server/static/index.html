@@ -481,6 +481,7 @@ async function refreshAudio(){
   try{
     const a = await api('/api/audio');
     if(!a.ok){ $('audioHint').textContent = '音频设备读取失败：' + (a.error||''); return; }
+    $('audioHint').textContent = '选择 HDMI 输出后立即生效，并随大屏启动自动恢复。';
     const chosen = a.selected || {};
     const ps = $('audioProfile'); ps.innerHTML = '<option value="">未配置（系统默认）</option>';
     (a.cards||[]).forEach(c=>{
@@ -887,4 +888,3 @@ setInterval(refreshStatus, 4000);
 </script>
 </body>
 </html>
-                                                                                                         
