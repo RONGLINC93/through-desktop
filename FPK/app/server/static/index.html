@@ -75,8 +75,8 @@
   .scanrow .url { font-size:11px; color:var(--mut); flex:none; max-width:46%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .scanrow.added { opacity:.5; }
   .scanfoot { display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-    position:sticky; top:0; z-index:2; background:var(--card);
-    padding:8px 0; margin-bottom:4px; border-bottom:1px solid var(--line); }
+    background:var(--card);
+    padding:10px 0 4px; margin-top:6px; border-top:1px solid var(--line); }
   /* 实时预览：已从独立预览页移入设置页 */
   .pv-grid { display:grid; grid-template-columns:1fr; gap:16px; align-items:start; }
   .pv-screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:16/9;
@@ -231,7 +231,6 @@
           <div class="hint">网页类型填完整网址（如 <code>http://127.0.0.1:8789/</code>）；原生类型填 <code>kodi</code> 或一条命令。保存后大屏菜单自动更新。点「+ 添加」可手动填写或从飞牛应用中心扫描快速添加。</div>
           <div class="row" style="margin-top:12px">
             <button id="btnSave">保存程序列表</button>
-            <label style="display:flex;align-items:center;gap:6px;color:var(--mut)"><input type="checkbox" id="autostart" style="width:auto"> 开机自动打开大屏</label>
           </div>
           <div class="msg" id="msg2"></div>
         </div>
@@ -243,6 +242,9 @@
             <span class="badge" id="winbadge" style="display:none">已打开 <b id="wincount">0</b> 个程序窗口</span></h2>
           <div class="row">
             <button id="btnDeps" class="ghost">安装浏览器/合成器</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label style="display:flex;align-items:center;gap:6px;color:var(--mut);width:auto"><input type="checkbox" id="autostart" style="width:auto"> 开机自动打开大屏</label>
           </div>
           <div class="hint">首次使用先点「安装浏览器/合成器」（装 chromium + weston，需联网约 150MB）。大屏开关、回到桌面、窗口控制和远程输入已统一放在「实时预览」里；显示器会切到 VT7 显示桌面，程序在桌面窗口内打开，点「回到桌面」或按 Esc 可返回。</div>
           <div class="msg" id="msg1"></div>
@@ -637,7 +639,6 @@ async function doScan(){
       '<button class="ghost" id="scanNone" style="padding:5px 11px">取消全选</button>' +
       '<button id="scanAdd" style="padding:5px 12px">加入程序列表</button>' +
       '<span class="lead" id="scanCount"></span>';
-    box.appendChild(head);
     scannedApps.forEach((a, i)=>{
       const already = existing.has(a.target);
       const row = document.createElement('label');
@@ -650,8 +651,11 @@ async function doScan(){
         '<span class="st'+(running?' run':'')+'">'+(running?'运行中':esc(a.status||''))+'</span>' +
         '<span class="url">'+esc(a.target||'')+'</span>' +
         (already?'<span class="st">已添加</span>':'');
+      const cb = row.querySelector('input[data-scan]');
+      if(cb) cb.onchange = () => upd();
       box.appendChild(row);
     });
+    box.appendChild(head);  // 操作栏放列表下方
     box.classList.add('on');
     const count = () => box.querySelectorAll('input[data-scan]:checked').length;
     const upd = () => { $('scanCount').textContent = '已选 '+count()+' 个'; };
@@ -880,7 +884,7 @@ $('pvWinMin').onclick=()=>pvWinAction('minimize','已最小化到桌面');
 $('drm').addEventListener('input', markDirty);
 // 显示输出是离散选择：选中即保存并重启大屏，不依赖单独的保存按钮。
 $('drm').addEventListener('change', () => saveAll($('drmMsg'), '显示输出已保存并重启大屏'));
-$('autostart').addEventListener('change', markDirty);
+$('autostart').addEventListener('change', () => saveAll($('msg1'), '开机自动打开大屏设置已保存'));
 
 refreshDrm();
 refresh();
