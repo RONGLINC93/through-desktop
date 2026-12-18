@@ -372,6 +372,8 @@ function switchPage(name){
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page === name));
   $('pageTitle').textContent = m.title;
   $('pageSub').textContent = m.sub;
+  // 每次切到声音页都重新拉取，避免页面加载时后端未就绪导致下拉一直空着。
+  if(name === 'audio') refreshAudio();
   const img = $('pvScreen'), box = $('pvScreenBox');
   if(name === 'preview'){
     pvStartStream();
@@ -408,6 +410,12 @@ function applyStatus(s){
 // 定时器/状态类刷新只走这里：绝不重建程序列表，避免冲掉未保存的编辑。
 async function refreshStatus(){
   try { applyStatus(await api('/api/status')); } catch(e){}
+  // 声音页可见且声卡下拉仍为空时补拉一次：后端从"未就绪"恢复后自动填上。
+  const audioPage = document.querySelector('.page[data-page="audio"]');
+  if(audioPage && audioPage.classList.contains('on') &&
+     document.querySelectorAll('#audioProfile option').length <= 1){
+    refreshAudio();
+  }
 }
 
 // 完整刷新（首次加载、保存成功后调用）；编辑中存在未保存改动时保留输入框内容。
@@ -879,3 +887,4 @@ setInterval(refreshStatus, 4000);
 </script>
 </body>
 </html>
+                                                                                                         

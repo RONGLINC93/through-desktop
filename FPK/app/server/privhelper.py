@@ -48,9 +48,32 @@ def _load_cfg():
     return {}
 
 
-def _pactl(args, check=True, runtime="/run/user/0"):
+def _active_pulse_runtime():
+    """Pick the runtime dir that actually has a live pulse socket.
+
+    Historically this app's audio ran as root on /run/user/0. On current
+    systems it runs in the desktop user's session (e.g. /run/user/1000),
+    where /run/user/0/pulse is empty. Probe both so either layout works.
+    """
+    for rt in ("/run/user/0", "/run/user/1000"):
+        if os.path.exists(os.path.join(rt, "pulse", "native")):
+            return rt
+    return "/run/user/0"
+
+
+def _pactl(args, check=True, runtime=None):
+    if runtime is None:
+        runtime = _active_pulse_runtime()
     env = dict(os.environ)
-    env["XDG_RUNTIME_DIR"] = runtime
+    sock = os.path.join(runtime, "pulse", "native")
+    # root cannot use another user's runtime as XDG_RUNTIME_DIR ("not owned by
+    # us"); connect to its socket directly instead. Own runtime keeps old way.
+    if os.geteuid() == 0 and runtime != "/run/user/0" and os.path.exists(sock):
+        env["PULSE_SERVER"] = "unix:" + sock
+        env.pop("XDG_RUNTIME_DIR", None)
+    else:
+        env["XDG_RUNTIME_DIR"] = runtime
+        env.pop("PULSE_SERVER", None)
     p = subprocess.run(["/usr/bin/pactl"] + list(args), env=env,
                        capture_output=True, text=True, timeout=15)
     if check and p.returncode != 0:
@@ -59,13 +82,17 @@ def _pactl(args, check=True, runtime="/run/user/0"):
 
 
 def _ensure_display_pulse():
-    """Chromium uses its own XDG_RUNTIME_DIR; expose the root pulse socket there."""
+    """Chromium uses its own XDG_RUNTIME_DIR; expose the live pulse socket there."""
     d = "/run/through-desktop-xdg/pulse"
     link = os.path.join(d, "native")
+    target = os.path.join(_active_pulse_runtime(), "pulse", "native")
     try:
         os.makedirs(d, exist_ok=True)
+        # 旧版本可能留下指向空的 /run/user/0 的死链，目标变化时重建。
+        if os.path.islink(link) and os.readlink(link) != target:
+            os.unlink(link)
         if not os.path.lexists(link):
-            os.symlink("/run/user/0/pulse/native", link)
+            os.symlink(target, link)
     except OSError:
         pass
 
@@ -300,7 +327,11 @@ def action_audio_apply():
         else:
             sink = ""
         if sink:
-            for runtime in ("/run/user/0", "/run/through-desktop-xdg"):
+            runtimes = []
+            for rt in (_active_pulse_runtime(), "/run/through-desktop-xdg"):
+                if rt not in runtimes:
+                    runtimes.append(rt)
+            for runtime in runtimes:
                 try:
                     _pactl(["set-default-sink", sink], runtime=runtime)
                 except SystemExit:
