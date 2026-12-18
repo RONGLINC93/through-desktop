@@ -176,6 +176,22 @@
     background:rgba(24,26,30,.94);border-right:1px solid var(--stroke);border-bottom:1px solid var(--stroke)}
   .wx-panel::after{left:26px}
   .cal-panel::after{right:66px}
+  .net-panel{right:14px;width:300px}
+  .net-panel::after{right:66px}
+  .net-row{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px}
+  .net-row:last-child{border-bottom:0;padding-bottom:0}
+  .net-name{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+  .net-state{font-size:11px;color:var(--mut);font-weight:400}
+  .net-line{display:grid;grid-template-columns:64px 1fr;gap:8px;margin-top:5px;font-size:11px;line-height:1.5}
+  .net-label{color:var(--mut)}
+  .net-value{color:#dbe7f7;word-break:break-all}
+  .net-value.v6{color:#8fb4d9}
+  .net-empty{color:var(--mut);font-size:12px}
+  #netList{max-height:55vh;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
+  #netList::-webkit-scrollbar{width:8px}
+  #netList::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:8px}
+  #netList::-webkit-scrollbar-thumb{background:rgba(255,255,255,.26);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+  #netList::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.42);background-clip:padding-box}
   .tp-head{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px}
   .tp-head b{font-weight:600}
   .tp-head .tp-sub{font-size:11px;color:var(--mut)}
@@ -344,7 +360,7 @@
   <div class="tb-center" id="tbcenter"></div>
   <div class="tb-tray">
     <div class="tray-icons">
-      <svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0L12 18z"/></svg>
+      <button class="tray-btn" id="btnNet" title="网络"><svg viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0L12 18z"/></svg></button>
       <button class="tray-btn" id="btnSound" title="声音输出">
         <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7z"/></svg>
       </button>
@@ -397,6 +413,12 @@
   <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
   <div class="cal-grid" id="calGrid"></div>
   <div class="cal-today" id="calToday"></div>
+</div>
+
+<!-- 任务栏网络 -->
+<div class="tray-panel net-panel hidden" id="netPanel">
+  <div class="tp-head"><b>网络连接</b></div>
+  <div id="netList"><div class="net-empty">加载中…</div></div>
 </div>
 
 <div class="sound-panel hidden" id="soundPanel">
@@ -602,23 +624,49 @@ function hidePanels(){
   showWxView('detail');
   $('wxPanel').classList.add('hidden');
   $('calPanel').classList.add('hidden');
+  $('netPanel').classList.add('hidden');
 }
 function togglePanel(id){
   const el=$(id), show=el.classList.contains('hidden');
   hidePanels();
   if(!show) return;
   if(id==='wxPanel'){ showWxView('detail'); renderWeatherPanel(lastWeather); }
+  else if(id==='netPanel'){ refreshNetwork(); }
   else { const now=new Date(); renderCalendar(now.getFullYear(), now.getMonth()); }
   el.classList.remove('hidden');
 }
 $('tbWeather').onclick=e=>{ e.stopPropagation(); togglePanel('wxPanel') };
 $('tbclock').onclick=e=>{ e.stopPropagation(); togglePanel('calPanel') };
+$('btnNet').onclick=e=>{ e.stopPropagation(); togglePanel('netPanel') };
 $('calPrev').onclick=e=>{ e.stopPropagation(); renderCalendar(calY,calM-1) };
 $('calNext').onclick=e=>{ e.stopPropagation(); renderCalendar(calY,calM+1) };
 document.addEventListener('click',e=>{
   if(!e.target.closest('#wxPanel') && !e.target.closest('#tbWeather')) $('wxPanel').classList.add('hidden');
   if(!e.target.closest('#calPanel') && !e.target.closest('#tbclock')) $('calPanel').classList.add('hidden');
+  if(!e.target.closest('#netPanel') && !e.target.closest('#btnNet')) $('netPanel').classList.add('hidden');
 });
+async function refreshNetwork(){
+  $('netList').innerHTML='<div class="net-empty">加载中…</div>';
+  try{
+    const r=await api('/api/network');
+    if(!r.ok) throw new Error(r.error||'读取失败');
+    const line=(label,values,cls)=>{
+      const vals=(values||[]).filter(v=>v!==undefined && v!==null && v!=='').map(v=>'<div class="net-value'+(cls?' '+cls:'')+'">'+esc(v)+'</div>').join('');
+      return vals?'<div class="net-line"><div class="net-label">'+label+'</div><div>'+vals+'</div></div>':'';
+    };
+    const links=(r.links||[]).filter(x=>x.name!=='lo' && x.name!=='docker0' && !x.name.startsWith('br-') && !x.name.startsWith('veth'));
+    $('netList').innerHTML=links.length?links.map(x=>{
+      const v4=x.ipv4||[];
+      return '<div class="net-row"><div class="net-name"><span>'+esc(x.name)+'</span>'+
+        '<span class="net-state">'+(x.state==='up'?'已连接':'未连接')+'</span></div>'+
+        line('IPv4 地址',v4.map(v=>typeof v==='string'?v:v.address))+
+        line('子网掩码',v4.map(v=>typeof v==='string'?'':v.mask))+
+        line('默认网关',r.gateway?[r.gateway]:[])+
+        line('DNS',r.dns)+
+        line('IPv6 地址',x.ipv6,'v6')+'</div>';
+    }).join(''):'<div class="net-empty">没有网络接口</div>';
+  }catch(err){ $('netList').innerHTML='<div class="net-empty">读取失败：'+esc(err.message||err)+'</div>'; }
+}
 function openLocModal(){
   const w=lastWeather||{};
   $('locLat').value=w.lat!==undefined?w.lat:'23.1317';
@@ -1122,7 +1170,7 @@ document.addEventListener('keydown',e=>{
   if(k==='Escape' && !$('wxPanel').classList.contains('hidden') && !$('wxSetView').classList.contains('hidden')){
     closeLocModal(); e.preventDefault(); return;
   }
-  if(k==='Escape' && (!$('wxPanel').classList.contains('hidden')||!$('calPanel').classList.contains('hidden'))){
+  if(k==='Escape' && (!$('wxPanel').classList.contains('hidden')||!$('calPanel').classList.contains('hidden')||!$('netPanel').classList.contains('hidden'))){
     hidePanels(); e.preventDefault(); return;
   }
   // Windows are open: Esc/Back closes the topmost one; other keys go to the iframe itself.

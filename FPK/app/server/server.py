@@ -561,6 +561,57 @@ def api_drm():
     return {"ok": True, "cards": cards}
 
 
+def api_network():
+    """List network interfaces with IPv4/IPv6 addresses for the taskbar popup."""
+    ip_bin = "/usr/bin/ip" if os.path.exists("/usr/bin/ip") else "ip"
+    try:
+        r = subprocess.run([ip_bin, "-j", "addr", "show"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=5, text=True)
+        items = json.loads(r.stdout or "[]")
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    links = []
+    for it in items:
+        name = it.get("ifname") or ""
+        addr_info = it.get("addr_info") or []
+        ipv4 = []
+        for a in addr_info:
+            if a.get("family") != "inet" or not a.get("local"):
+                continue
+            prefix = max(0, min(32, int(a.get("prefixlen") or 24)))
+            bits = (0xffffffff << (32 - prefix)) & 0xffffffff
+            mask = ".".join(str((bits >> shift) & 0xff) for shift in (24, 16, 8, 0))
+            ipv4.append({"address": a["local"], "prefix": prefix, "mask": mask})
+        ipv6 = [a.get("local", "") for a in addr_info
+                if a.get("family") == "inet6" and a.get("local")]
+        try:
+            state = open("/sys/class/net/%s/operstate" % name).read().strip()
+        except Exception:
+            state = it.get("operstate") or ""
+        links.append({"name": name, "state": state,
+                      "mac": it.get("address") or "",
+                      "ipv4": ipv4, "ipv6": ipv6})
+    gateway = ""
+    try:
+        for line in open("/proc/net/route"):
+            f = line.split()
+            if len(f) > 2 and f[1] == "00000000" and f[2] != "00000000":
+                gateway = ".".join(str(int(f[2][i:i + 2], 16)) for i in (6, 4, 2, 0))
+                break
+    except Exception:
+        pass
+    dns = []
+    try:
+        for line in open("/etc/resolv.conf"):
+            f = line.split()
+            if len(f) >= 2 and f[0] == "nameserver" and f[1] not in dns:
+                dns.append(f[1])
+    except Exception:
+        pass
+    return {"ok": True, "links": links, "gateway": gateway, "dns": dns}
+
+
 def weather_location():
     """Return configured weather location, falling back to the compiled default."""
     cfg = load_cfg()
@@ -853,6 +904,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, api_audio())
             if path == "/api/drm":
                 return self._send(200, api_drm())
+            if path == "/api/network":
+                return self._send(200, api_network())
             if path == "/api/weather":
                 return self._send(200, api_weather())
             if path == "/api/weather/search":
