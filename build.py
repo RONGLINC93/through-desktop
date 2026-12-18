@@ -38,6 +38,42 @@ def tar_filter(info: tarfile.TarInfo):
     return info
 
 
+# Everything else (including extensionless cmd/ and wizard/ bash scripts) is
+# treated as text so its CRLF endings get normalized.
+BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pyc",
+                   ".gz", ".tgz", ".zip", ".bin", ".so"}
+
+
+def add_normalized(tf: tarfile.TarFile, path: Path, arcname: str) -> None:
+    """Add a file with CRLF normalized to LF (bash on Linux rejects CRLF
+    scripts). Non-text files are added verbatim."""
+    if path.is_dir():
+        info = tar_filter(tf.gettarinfo(str(path), arcname=arcname))
+        if info is not None:
+            tf.addfile(info)
+        return
+    info = tar_filter(tf.gettarinfo(str(path), arcname=arcname))
+    if info is None:
+        return
+    if info.isfile() and path.suffix.lower() not in BINARY_SUFFIXES:
+        data = path.read_bytes().replace(b"\r\n", b"\n")
+        info.size = len(data)
+        tf.addfile(info, io.BytesIO(data))
+    else:
+        with path.open("rb") as f:
+            tf.addfile(info, f)
+
+
+def add_tree(tf: tarfile.TarFile, root: Path, arcname: str) -> None:
+    """Add a directory tree, normalizing text-file line endings."""
+    dinfo = tar_filter(tf.gettarinfo(str(root), arcname=arcname))
+    if dinfo is not None:
+        tf.addfile(dinfo)
+    for child in sorted(root.rglob("*")):
+        rel = child.relative_to(root).as_posix()
+        add_normalized(tf, child, f"{arcname}/{rel}")
+
+
 def field(text: str, key: str) -> str:
     m = re.search(rf"(?m)^{key}\s*=\s*(\S+)", text)
     if not m:
@@ -48,9 +84,9 @@ def field(text: str, key: str) -> str:
 def build_app_tgz(tmp: Path) -> Path:
     out = tmp / "app.tgz"
     with tarfile.open(out, "w:gz", format=tarfile.GNU_FORMAT) as tf:
-        tf.add(FPK / "app" / "server", arcname="server", filter=tar_filter)
-        tf.add(FPK / "ui", arcname="ui", filter=tar_filter)
-        tf.add(FPK / "config", arcname="config", filter=tar_filter)
+        add_tree(tf, FPK / "app" / "server", "server")
+        add_tree(tf, FPK / "ui", "ui")
+        add_tree(tf, FPK / "config", "config")
     return out
 
 
@@ -69,11 +105,13 @@ def write_manifest(tmp: Path, digest: str) -> Path:
 
 def build_fpk(app_tgz: Path, manifest: Path, out: Path) -> None:
     with tarfile.open(out, "w:gz", format=tarfile.GNU_FORMAT) as tf:
-        tf.add(app_tgz, arcname="app.tgz", filter=tar_filter)
-        tf.add(manifest, arcname="manifest", filter=tar_filter)
-        tf.add(FPK / "cmd", arcname="cmd", filter=tar_filter)
-        tf.add(FPK / "config", arcname="config", filter=tar_filter)
-        tf.add(FPK / "wizard", arcname="wizard", filter=tar_filter)
+        with app_tgz.open("rb") as f:
+            tf.addfile(tar_filter(tf.gettarinfo(str(app_tgz), arcname="app.tgz")), f)
+        with manifest.open("rb") as f:
+            tf.addfile(tar_filter(tf.gettarinfo(str(manifest), arcname="manifest")), f)
+        add_tree(tf, FPK / "cmd", "cmd")
+        add_tree(tf, FPK / "config", "config")
+        add_tree(tf, FPK / "wizard", "wizard")
         tf.add(FPK / "ICON.PNG", arcname="ICON.PNG", filter=tar_filter)
         tf.add(FPK / "ICON_256.PNG", arcname="ICON_256.PNG", filter=tar_filter)
 
