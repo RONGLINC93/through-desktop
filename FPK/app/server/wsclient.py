@@ -375,23 +375,38 @@ _FNOS_HIJACKED = set()
 # server, which restores the window via CDP (see cdp_normalize_fullscreen).
 FNOS_EXIT_FS_HIJACK = r"""
 (function () {
-  if (window.__dhExitFsHijack) return;
-  window.__dhExitFsHijack = true;
+  // Versioned guard: v1 set this to true; v2 must be able to replace it even
+  // on an already-loaded page that still carries the old wrappers.
+  if (window.__dhExitFsHijack === 2) return;
+  window.__dhExitFsHijack = 2;
   function beacon() {
     try {
       var im = new Image();
       im.src = 'http://127.0.0.1:8899/api/exit-fullscreen?t=' + Date.now();
     } catch (e) {}
   }
-  ['exitFullscreen', 'webkitExitFullscreen', 'mozCancelFullScreen'].forEach(function (name) {
-    var orig = document[name];
-    if (typeof orig !== 'function') return;
-    document[name] = function () {
+  function wrap(obj, name) {
+    var orig = obj[name];
+    if (typeof orig !== 'function' || orig.__dhWrapped) return;
+    var fn = function () {
       var r;
-      try { r = orig.apply(document, arguments); } catch (e) {}
+      try { r = orig.apply(this, arguments); } catch (e) {}
       beacon();
       return r;
     };
+    fn.__dhWrapped = true;
+    obj[name] = fn;
+  }
+  // Cover every exit entry the player may call. The fnOS/trim player has
+  // webkitCancelFullScreen too, which was previously unwrapped and left the
+  // kiosk window stuck in fullscreen.
+  ['exitFullscreen', 'webkitExitFullscreen', 'webkitCancelFullScreen',
+   'mozCancelFullScreen', 'msExitFullscreen'].forEach(function (n) { wrap(document, n); });
+  // Some players exit via the element method. Wrap the prototypes too.
+  [Element.prototype, HTMLElement.prototype, HTMLVideoElement.prototype].forEach(function (proto) {
+    if (!proto) return;
+    ['exitFullscreen', 'webkitExitFullscreen', 'webkitCancelFullScreen',
+     'msExitFullscreen'].forEach(function (n) { wrap(proto, n); });
   });
 })();
 """
