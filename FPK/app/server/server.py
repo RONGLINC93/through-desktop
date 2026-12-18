@@ -468,6 +468,23 @@ def api_screen_mode(payload):
     return r
 
 
+def api_exit_fullscreen():
+    """Force a fnOS app window out of fullscreen.
+
+    In --kiosk the Fullscreen API exit is swallowed, so a video player's exit
+    button cannot leave fullscreen. The injected page hijack beacons here when
+    exitFullscreen() is called; we restore the window via CDP, which also
+    clears document.fullscreenElement.
+    """
+    cfg = load_cfg()
+    try:
+        restored = wsclient.cdp_normalize_fullscreen(
+            cfg.get("cdp_port", CDP_PORT), keep_url=SCREEN_MODES["fnos"])
+        return {"ok": True, "restored": restored}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
 def api_home():
     """Return home for the current mode.
 
@@ -1336,6 +1353,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, api_apps())
             if path == "/api/version":
                 return self._send(200, {"ok": True, "version": _version()})
+            if path == "/api/exit-fullscreen":
+                return self._send(200, api_exit_fullscreen())
             if path == "/api/notifications":
                 return self._send(200, api_notifications_get())
             if path == "/api/system":
@@ -1462,6 +1481,21 @@ def main():
                 time.sleep(2)
 
     threading.Thread(target=bind_menu, daemon=True).start()
+
+    # Keep the fnOS window.open hijack in place while that mode is active, so
+    # apps launched from the fullscreen fnOS page open as small windows instead
+    # of covering the home page. Idempotent; also covers startup and any target
+    # recreation after a reload/restart.
+    def fnos_popup_loop():
+        while True:
+            try:
+                if load_cfg().get("screen_mode") == "fnos":
+                    wsclient.fnos_small_popups(load_cfg().get("cdp_port", CDP_PORT))
+            except Exception:
+                pass
+            time.sleep(2)
+
+    threading.Thread(target=fnos_popup_loop, daemon=True).start()
 
     srv.serve_forever()
 

@@ -292,6 +292,129 @@ def fnos_home(url, port=9222):
     return closed
 
 
+# When the fnOS page calls window.open(url, "_blank", "noopener") to launch an
+# app (e.g. 影视), Chromium's kiosk mode opens it as another fullscreen tab that
+# covers the fnOS home, so the user can no longer click back to the main page.
+# Forcing a window size makes Chromium create a separate normal window instead,
+# leaving the fullscreen fnOS home visible behind it.
+FNOS_OPEN_HIJACK = r"""
+(function () {
+  if (window.__dhPopupHijack) return;
+  window.__dhPopupHijack = true;
+  var orig = window.open;
+  window.open = function (u, n, f) {
+    var feats = String(f || '');
+    if (!/width\s*=/.test(feats)) {
+      feats += (feats ? ',' : '') + 'width=1280,height=800';
+    }
+    return orig.call(window, u, n, feats);
+  };
+})();
+"""
+
+
+_FNOS_HIJACKED = set()
+
+
+# Chromium --kiosk swallows the Fullscreen API exit: a player's exit button
+# calls document.exitFullscreen() but the window never leaves fullscreen and
+# document.fullscreenElement stays set. Only a CDP window-state change clears
+# it. Wrap exitFullscreen in fnOS app pages so the button also beacons our local
+# server, which restores the window via CDP (see cdp_normalize_fullscreen).
+FNOS_EXIT_FS_HIJACK = r"""
+(function () {
+  if (window.__dhExitFsHijack) return;
+  window.__dhExitFsHijack = true;
+  function beacon() {
+    try {
+      var im = new Image();
+      im.src = 'http://127.0.0.1:8899/api/exit-fullscreen?t=' + Date.now();
+    } catch (e) {}
+  }
+  ['exitFullscreen', 'webkitExitFullscreen', 'mozCancelFullScreen'].forEach(function (name) {
+    var orig = document[name];
+    if (typeof orig !== 'function') return;
+    document[name] = function () {
+      var r;
+      try { r = orig.apply(document, arguments); } catch (e) {}
+      beacon();
+      return r;
+    };
+  });
+})();
+"""
+
+FNOS_PAGE_HIJACK = FNOS_OPEN_HIJACK + "\n" + FNOS_EXIT_FS_HIJACK
+
+
+def fnos_small_popups(port=9222, timeout=10):
+    """Install fnOS page hijacks (small popups + fullscreen exit) on every fnOS
+    page target, including app windows opened from the home page.
+
+    addScriptToEvaluateOnNewDocument makes them survive SPA/reload; Runtime
+    .evaluate applies them to the already-loaded document too. Idempotent per
+    target id so repeated calls (startup + mode switch) never stack scripts.
+    """
+    for t in cdp_targets(port):
+        if t.get("type") != "page" or FNOS_MARK not in t.get("url", ""):
+            continue
+        tid = t.get("id")
+        if not tid or tid in _FNOS_HIJACKED:
+            continue
+        try:
+            ws = WS(t["webSocketDebuggerUrl"], timeout=timeout).connect()
+            try:
+                ws.command("Page.enable", timeout=timeout)
+                ws.command("Page.addScriptToEvaluateOnNewDocument",
+                           {"source": FNOS_PAGE_HIJACK}, timeout=timeout)
+                ws.command("Runtime.evaluate",
+                           {"expression": FNOS_PAGE_HIJACK}, timeout=timeout)
+                _FNOS_HIJACKED.add(tid)
+            finally:
+                ws.close()
+        except Exception:
+            # A target can vanish between list and connect (popup closing).
+            pass
+    return True
+
+
+def cdp_normalize_fullscreen(port=9222, keep_url=None, timeout=10):
+    """Set every fullscreen page window back to normal except *keep_url*.
+
+    Used to exit a video player's fullscreen in kiosk mode, where the Fullscreen
+    API exit is swallowed. Clearing the window state also clears the page's
+    document.fullscreenElement. Returns the URLs that were restored.
+    """
+    keep = (keep_url or "").rstrip("/")
+    bw = cdp_browser(port, timeout=timeout)
+    restored = []
+    try:
+        for i, t in enumerate(cdp_targets(port), start=1):
+            if t.get("type") != "page":
+                continue
+            url = t.get("url", "")
+            if keep and url.rstrip("/") == keep:
+                continue
+            if ":8899/menu" in url or ":8899/preview" in url:
+                continue
+            w = bw.command("Browser.getWindowForTarget",
+                           {"targetId": t.get("id")}, msg_id=i * 3 + 1, timeout=8)
+            wid = (w.get("result") or {}).get("windowId")
+            if wid is None:
+                continue
+            b = bw.command("Browser.getWindowBounds",
+                           {"windowId": wid}, msg_id=i * 3 + 2, timeout=8)
+            bounds = (b.get("result") or {}).get("bounds") or {}
+            if bounds.get("windowState") == "fullscreen":
+                bw.command("Browser.setWindowBounds",
+                           {"windowId": wid, "bounds": {"windowState": "normal"}},
+                           msg_id=i * 3 + 3, timeout=8)
+                restored.append(url)
+        return restored
+    finally:
+        bw.close()
+
+
 # ---------------------------------------------------------------- windowed mode
 # The kiosk menu lives in the main chromium window. Launching a program should
 # open a SEPARATE, normal-sized window on top of the desktop instead of
