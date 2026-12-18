@@ -15,6 +15,7 @@ import sys
 import time
 
 UNIT = "/etc/systemd/system/through-desktop.service"
+AUDIO_UNIT = "/etc/systemd/system/through-desktop-audio.service"
 DISPLAY_USER = os.environ.get("DH_USER", "through-desktop")
 DISPLAY_GROUP = os.environ.get("DH_GROUP", DISPLAY_USER)
 APPDEST = os.environ.get("DH_TARGET", "/vol1/@appcenter/through-desktop")
@@ -55,10 +56,14 @@ def _active_pulse_runtime():
     systems it runs in the desktop user's session (e.g. /run/user/1000),
     where /run/user/0/pulse is empty. Probe both so either layout works.
     """
+    # 优先用应用自己的 root 私有 pipewire 栈（不依赖任何登录会话）。
+    own = "/run/through-desktop-xdg"
+    if os.path.exists(os.path.join(own, "pulse", "native")):
+        return own
     for rt in ("/run/user/0", "/run/user/1000"):
         if os.path.exists(os.path.join(rt, "pulse", "native")):
             return rt
-    return "/run/user/0"
+    return own
 
 
 def _pactl(args, check=True, runtime=None):
@@ -68,7 +73,8 @@ def _pactl(args, check=True, runtime=None):
     sock = os.path.join(runtime, "pulse", "native")
     # root cannot use another user's runtime as XDG_RUNTIME_DIR ("not owned by
     # us"); connect to its socket directly instead. Own runtime keeps old way.
-    if os.geteuid() == 0 and runtime != "/run/user/0" and os.path.exists(sock):
+    if (os.geteuid() == 0 and runtime not in ("/run/user/0", "/run/through-desktop-xdg")
+            and os.path.exists(sock)):
         env["PULSE_SERVER"] = "unix:" + sock
         env.pop("XDG_RUNTIME_DIR", None)
     else:
@@ -85,10 +91,16 @@ def _ensure_display_pulse():
     """Chromium uses its own XDG_RUNTIME_DIR; expose the live pulse socket there."""
     d = "/run/through-desktop-xdg/pulse"
     link = os.path.join(d, "native")
-    target = os.path.join(_active_pulse_runtime(), "pulse", "native")
+    active = _active_pulse_runtime()
     try:
         os.makedirs(d, exist_ok=True)
-        # 旧版本可能留下指向空的 /run/user/0 的死链，目标变化时重建。
+        # 私有 pipewire 栈的 socket 就在本目录，Chromium 直接可见；
+        # 若存在旧软链（指向 /run/user/0 或别的 runtime）先删掉，避免自环/死链。
+        if active == "/run/through-desktop-xdg":
+            if os.path.islink(link) or os.path.lexists(link):
+                os.unlink(link)
+            return
+        target = os.path.join(active, "pulse", "native")
         if os.path.islink(link) and os.readlink(link) != target:
             os.unlink(link)
         if not os.path.lexists(link):
@@ -254,7 +266,37 @@ def action_write_unit():
         f.write(_unit_content(cfg))
     os.chmod(tmp, 0o644)
     shutil.move(tmp, UNIT)
+    # 私有音频栈：root 运行的 pipewire 三件套，socket 固定在应用 runtime dir，
+    # 不依赖任何登录会话（与 kodi 的系统级直通思路一致）。
+    audio_unit = """[Unit]
+Description=直通桌面 私有音频服务 (PipeWire)
+After=systemd-user-sessions.service
+Wants=systemd-user-sessions.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+SupplementaryGroups=audio
+Environment=XDG_RUNTIME_DIR=/run/through-desktop-xdg
+ExecStartPre=/bin/mkdir -p /run/through-desktop-xdg/pulse
+ExecStart=/bin/bash {target}/server/audio-start.sh
+Restart=on-failure
+RestartSec=5
+KillMode=control-group
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target
+""".format(target=APPDEST)
+    au_tmp = AUDIO_UNIT + ".tmp"
+    with open(au_tmp, "w") as f:
+        f.write(audio_unit)
+    os.chmod(au_tmp, 0o644)
+    shutil.move(au_tmp, AUDIO_UNIT)
     run(["systemctl", "daemon-reload"])
+    run(["systemctl", "enable", "through-desktop-audio.service"], check=False)
+    run(["systemctl", "restart", "through-desktop-audio.service"], check=False)
     print("unit written")
 
 
@@ -264,6 +306,8 @@ def action_display_on():
         action_audio_apply()
     except Exception:
         pass
+    # 关大屏时音频服务会被停掉，这里先确保它起来(幂等)，再开显示层。
+    run(["systemctl", "start", "through-desktop-audio.service"], check=False)
     run(["systemctl", "start", "through-desktop.service"])
     print("display on")
 
@@ -271,6 +315,8 @@ def action_display_on():
 def action_display_off():
     need_root()
     run(["systemctl", "stop", "through-desktop.service"], check=False)
+    # 私有音频服务随大屏关闭，避免空转残留。
+    run(["systemctl", "stop", "through-desktop-audio.service"], check=False)
     run(["/bin/chvt", "1"], check=False)
     run(["systemctl", "--no-block", "start", "getty@tty1.service"], check=False)
     print("display off")

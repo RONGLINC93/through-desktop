@@ -39,6 +39,15 @@ for u in $(ps -eo user,args 2>/dev/null | grep -E '/usr/bin/pipewire($| )' | gre
   [ "$u" = "root" ] && continue
   case " $AUDIO_SESSION_USERS " in *" $u "*) ;; *) AUDIO_SESSION_USERS="$AUDIO_SESSION_USERS $u" ;; esac
 done
+# loginctl 兜底：重装时 PipeWire 常未启动，上面两处都为空，但会话用户已登录。
+if command -v loginctl >/dev/null 2>&1; then
+  for u in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $3}' | sort -u); do
+    [ -z "$u" ] && continue
+    [ "$u" = "root" ] && continue
+    [ "$u" = "$APP_USER" ] && continue
+    case " $AUDIO_SESSION_USERS " in *" $u "*) ;; *) AUDIO_SESSION_USERS="$AUDIO_SESSION_USERS $u" ;; esac
+  done
+fi
 for u in $AUDIO_SESSION_USERS; do
   say "配置桌面音频会话用户 ${u} 的声卡访问与会话常驻"
   getent group audio >/dev/null 2>&1 && usermod -aG audio "$u" 2>/dev/null || true

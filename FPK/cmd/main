@@ -34,6 +34,8 @@ do_start(){
   [ -n "$uid" ] && [ "$uid" != "0" ] || { echo "应用专属用户不存在，请重装" > "${TRIM_TEMP_LOGFILE}"; return 1; }
   rm -f "$SOCK_PATH"
   cd "${TRIM_APPDEST}/server" || return 1
+  # 停用时会关闭私有音频服务；启用时先把它拉起(幂等)。
+  systemctl start through-desktop-audio.service 2>/dev/null || true
   log "starting server as ${APP_USER}"
   nohup setpriv --reuid="$APP_USER" --regid="$APP_GROUP" --init-groups -- \
     /usr/bin/env FKH_ETC="$FKH_ETC" FKH_VAR="$FKH_VAR" FKH_TARGET="$FKH_TARGET" \
@@ -66,6 +68,8 @@ do_stop(){
   # 并把虚拟终端交还飞牛文本界面（service 的 ExecStopPost 也会做这件事）。
   log "stopping display service"
   systemctl stop through-desktop.service 2>/dev/null || true
+  # 私有音频服务只服务大屏，停用时一并关闭，避免空转残留。
+  systemctl stop through-desktop-audio.service 2>/dev/null || true
   /bin/chvt 1 2>/dev/null || true
   systemctl --no-block start getty@tty1.service 2>/dev/null || true
   log "stopped"; return 0

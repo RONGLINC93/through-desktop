@@ -48,6 +48,9 @@ free_ports(){
 
 systemctl stop through-desktop.service 2>/dev/null || true
 systemctl disable through-desktop.service 2>/dev/null || true
+# 私有音频服务(独立 systemd 单元)一并停止并取消自启，避免卸载后残留常驻。
+systemctl stop through-desktop-audio.service 2>/dev/null || true
+systemctl disable through-desktop-audio.service 2>/dev/null || true
 say "停止本程序残留进程并释放端口"
 stop_leftovers TERM
 sleep 2
@@ -55,6 +58,8 @@ stop_leftovers KILL
 free_ports
 rm -f /etc/systemd/system/through-desktop.service
 rm -f /etc/systemd/system/graphical.target.wants/through-desktop.service
+rm -f /etc/systemd/system/through-desktop-audio.service
+rm -f /etc/systemd/system/multi-user.target.wants/through-desktop-audio.service
 rm -f /etc/sudoers.d/through-desktop
 systemctl daemon-reload
 /bin/chvt 1 2>/dev/null || true

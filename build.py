@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent
 FPK = ROOT / "FPK"
 MANIFEST = FPK / "manifest"
 EXPECT_MEMBERS = {"app.tgz", "manifest", "cmd", "config", "wizard", "ICON.PNG", "ICON_256.PNG"}
-EXECUTABLES = {"server/server.py", "server/privhelper.py", "server/display-start.sh"}
+EXECUTABLES = {"server/server.py", "server/privhelper.py", "server/display-start.sh", "server/audio-start.sh"}
 
 
 def mode_for(name: str, isdir: bool) -> int:
