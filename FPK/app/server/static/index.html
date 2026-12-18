@@ -255,8 +255,9 @@
           <div class="row">
             <label class="drm-field">显卡 / DRM 设备 <select id="drm"></select></label>
             <button id="btnDrmRefresh" class="ghost">刷新显卡</button>
-            <span class="hint" style="margin:0">自动列出显卡和接口状态，选「已连接」的那一项即可</span>
+            <span class="hint" style="margin:0">自动列出所有显卡，选中后立即保存并重启大屏</span>
           </div>
+          <div class="msg" id="drmMsg"></div>
         </div>
         <div class="card">
           <h2>大屏显示内容</h2>
@@ -475,7 +476,7 @@ async function refreshAudio(){
     const chosen = a.selected || {};
     const ps = $('audioProfile'); ps.innerHTML = '<option value="">未配置（系统默认）</option>';
     (a.cards||[]).forEach(c=>{
-      const usable = (c.profiles||[]).filter(p => p.available && /^output:/.test(p.name));
+      const usable = c.profiles||[];
       if(!usable.length) return;
       const g = document.createElement('optgroup'); g.label = c.description || c.name;
       usable.forEach(p=>{
@@ -864,7 +865,8 @@ $('pvWinMax').onclick=()=>pvWinAction('maximize','程序窗口已最大化');
 $('pvWinRestore').onclick=()=>pvWinAction('restore','程序窗口已还原');
 $('pvWinMin').onclick=()=>pvWinAction('minimize','已最小化到桌面');
 $('drm').addEventListener('input', markDirty);
-$('drm').addEventListener('change', markDirty);
+// 显示输出是离散选择：选中即保存并重启大屏，不依赖单独的保存按钮。
+$('drm').addEventListener('change', () => saveAll($('drmMsg'), '显示输出已保存并重启大屏'));
 $('autostart').addEventListener('change', markDirty);
 
 refreshDrm();

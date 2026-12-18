@@ -1354,12 +1354,11 @@ async function toggleDesktopIcon(p){
   else alert('保存失败，请重试');
 }
 async function saveConfig(){
-  const cfg=(lastStatus&&lastStatus.config)||{};
+  // 桌面图标/程序的增删只提交图标与程序，不回写显示输出和开机启动：
+  // 这两项由设置页管理，用缓存的 lastStatus.config 回写会把已切换的显卡覆盖掉。
   const r=await api('/api/programs',{
     programs:progs,
-    desktop_icons:desktopIcons,
-    drm_card:cfg.drm_card||'card2',
-    autostart:!!cfg.autostart
+    desktop_icons:desktopIcons
   });
   return !!r.ok;
 }

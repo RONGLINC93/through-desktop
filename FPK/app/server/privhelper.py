@@ -103,7 +103,7 @@ def _audio_cards():
                 "desc": rest.split(" (sinks:")[0].strip(),
                 "available": "available: yes" in rest,
             })
-    return [c for c in cards if "pcspkr" not in c["name"].lower()]
+    return cards
 
 
 def _audio_sinks():
@@ -127,7 +127,7 @@ def _audio_sinks():
             m = re.search(r"(\d+)%", line)
             if m:
                 cur["volume"] = int(m.group(1))
-    return [s for s in sinks if "pcspkr" not in s["name"].lower()]
+    return sinks
 
 
 def _default_sink():

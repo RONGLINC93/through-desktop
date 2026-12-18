@@ -334,7 +334,7 @@ def api_programs_set(payload):
     save_cfg(cfg)
     sudo("write-unit")
     card_changed = bool(payload.get("drm_card")) and cfg.get("drm_card") != old_card
-    if card_changed and service_active() == "active":
+    if card_changed:
         sudo("display-off")
         sudo("display-on")
         notify("显示输出", "已切换到 %s" % cfg["drm_card"])
