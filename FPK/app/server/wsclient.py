@@ -24,6 +24,85 @@ def http_json(url, timeout=5):
         return json.loads(r.read().decode("utf-8"))
 
 
+# --- Desktop (menu page) window control -----------------------------------
+# Programs run as embedded iframe windows inside the persistent /menu desktop,
+# not as standalone Chromium windows. These helpers drive the menu page's own
+# window manager (openProg/closeWin/toggleMaxWin/...) over CDP Runtime.evaluate,
+# so every control surface (menu + preview + admin) shares one window set.
+
+def _menu_ws(port=9222, timeout=10):
+    """Connect to the persistent desktop/menu page target."""
+    for t in cdp_targets(port):
+        if t.get("type") == "page" and MENU_MARK in t.get("url", ""):
+            return WS(t["webSocketDebuggerUrl"], timeout=timeout).connect()
+    raise WsError("menu page not found")
+
+
+def menu_eval(expression, port=9222, timeout=10):
+    """Evaluate JS in the menu page and return its by-value result."""
+    ws = _menu_ws(port, timeout)
+    try:
+        r = ws.command("Runtime.evaluate",
+                       {"expression": expression, "returnByValue": True},
+                       timeout=timeout)
+        res = (r.get("result") or {})
+        exc = res.get("exceptionDetails")
+        if exc:
+            raise WsError("menu eval error: %s" %
+                          (exc.get("text") or exc.get("exception", {}).get("description", "")))
+        return (res.get("result") or {}).get("value")
+    finally:
+        ws.close()
+
+
+def menu_windows(port=9222):
+    """Return the menu page's open program windows as a normalized list."""
+    v = menu_eval(
+        "JSON.stringify((typeof wins!=='undefined'?wins:[]).map("
+        "w=>({id:w.id,name:w.name,url:w.target,min:!!w.min,max:!!w.max,embedded:true})))", port)
+    return json.loads(v) if v else []
+
+
+def menu_open_prog(prog, port=9222):
+    """Open a program as a desktop window via the menu page's openProg()."""
+    expr = "openProg(%s); 'ok'" % json.dumps(prog, ensure_ascii=False)
+    return menu_eval(expr, port)
+
+
+def menu_close_all(port=9222):
+    menu_eval("closeAll(); 'ok'", port)
+    return True
+
+
+def menu_close_window(match, port=9222):
+    """Close the desktop window whose id or url contains *match*."""
+    expr = ("(()=>{var m=%s;var ws=(typeof wins!=='undefined'?wins:[]);"
+            "var w=ws.find(function(x){return x.id&&x.id===m});"
+            "if(!w)w=ws.find(function(x){return x.target&&x.target===m});"
+            "if(!w)w=ws.find(function(x){return x.target&&x.target.indexOf(m)>=0});"
+            "if(!w)return false;closeWin(w);return true})()") % json.dumps(str(match))
+    return bool(menu_eval(expr, port))
+
+
+def menu_window_state(action, port=9222):
+    """maximize/restore/minimize the topmost open desktop program window."""
+    action = str(action or "")
+    if action not in ("maximize", "restore", "minimize"):
+        raise WsError("unsupported window action: %s" % action)
+    if action == "maximize":
+        body = "if(w.min)restoreWin(w);if(!w.max)toggleMaxWin(w);"
+    elif action == "restore":
+        body = "if(w.min)restoreWin(w);if(w.max)toggleMaxWin(w);"
+    else:  # minimize -> hide into the taskbar (menu page keeps the window)
+        body = "if(!w.min)minimizeWin(w);"
+    expr = (
+        "(()=>{var ws=(typeof wins!=='undefined'?wins:[]).filter(function(w){return !w.min});"
+        "var w=ws[ws.length-1]||(typeof wins!=='undefined'?wins[wins.length-1]:null);"
+        "if(!w)return false;%s return true})()"
+    ) % body
+    return bool(menu_eval(expr, port))
+
+
 class WS:
     def __init__(self, url, timeout=5):
         u = urlparse(url)

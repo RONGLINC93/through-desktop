@@ -119,8 +119,18 @@ def api_status():
         cdp_ready = True
     except Exception:
         pass
-    windows = [t for t in tabs
-               if t.get("type") == "page" and not wsclient.is_ui_window(t.get("url", ""))]
+    # Programs live as embedded windows inside the desktop/menu page. Prefer
+    # the menu page's own window list; fall back to standalone CDP windows for
+    # native/legacy programs that don't use the embedded desktop.
+    windows = []
+    try:
+        windows = wsclient.menu_windows(cfg.get("cdp_port", CDP_PORT))
+    except Exception:
+        pass
+    if not windows:
+        windows = [{"id": t.get("id"), "title": t.get("title", ""), "url": t.get("url", "")}
+                   for t in tabs
+                   if t.get("type") == "page" and not wsclient.is_ui_window(t.get("url", ""))]
     return {
         "ok": True,
         "display": {"service": active, "cdp_ready": cdp_ready},
@@ -137,6 +147,18 @@ def _version():
         return open(os.path.join(BASE, "version.txt")).read().strip()
     except Exception:
         return "1.0.0"
+
+
+def api_apps():
+    """Scan installed fnOS apps via the privileged helper for quick-add."""
+    r = sudo("list-apps")
+    if not r.get("ok"):
+        return {"ok": False, "error": r.get("err") or r.get("out") or "scan failed"}
+    try:
+        data = json.loads((r.get("out") or "").strip().splitlines()[-1])
+        return data
+    except Exception:
+        return {"ok": False, "error": "invalid scan output", "raw": (r.get("out") or "")[:500]}
 
 
 def api_programs_set(payload):
@@ -189,11 +211,12 @@ def api_launch(payload):
                 return r
             time.sleep(4)
         try:
-            # Open the program in a separate, normal-sized window so the
-            # Windows-style desktop stays visible behind it (windowed mode).
-            wsclient.cdp_open_window(prog["target"], cfg.get("cdp_port", CDP_PORT))
+            # Open the program as an embedded window inside the Windows-style
+            # desktop (same as clicking it on the menu), so the preview shows
+            # a real app window on the desktop instead of a standalone browser.
+            wsclient.menu_open_prog(prog, cfg.get("cdp_port", CDP_PORT))
         except Exception as e:
-            return {"ok": False, "error": "CDP open window failed: %s" % e}
+            return {"ok": False, "error": "desktop open window failed: %s" % e}
     else:
         # native: kodi uses its own GBM unit; others are launched in the weston session
         target = prog["target"]
@@ -215,45 +238,67 @@ def api_launch(payload):
     return {"ok": True, "launched": prog["name"]}
 
 
+def _close_all_program_windows(port):
+    """Close every program window: embedded desktop windows + standalone ones."""
+    total = 0
+    try:
+        n = len(wsclient.menu_windows(port))
+        if n:
+            wsclient.menu_close_all(port)
+            total += n
+    except Exception:
+        pass
+    try:
+        total += len(wsclient.cdp_close_windows(port))
+    except Exception:
+        pass
+    return total
+
+
 def api_home():
     """Return to the desktop: close all program windows, keep the menu window."""
     cfg = load_cfg()
     try:
-        closed = wsclient.cdp_close_windows(cfg.get("cdp_port", CDP_PORT))
+        closed = _close_all_program_windows(cfg.get("cdp_port", CDP_PORT))
         cfg["current"] = None
         save_cfg(cfg)
-        return {"ok": True, "closed": len(closed)}
+        return {"ok": True, "closed": closed}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
 
 def api_close_windows():
     """Close all program windows (keep the desktop/menu window intact)."""
-    cfg = load_cfg()
-    try:
-        closed = wsclient.cdp_close_windows(cfg.get("cdp_port", CDP_PORT))
-        cfg["current"] = None
-        save_cfg(cfg)
-        return {"ok": True, "closed": len(closed)}
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
+    return api_home()
 
 
 def api_close_window(payload):
-    """Close a single program window identified by its target url."""
+    """Close a single program window identified by its id or target url."""
     cfg = load_cfg()
-    url = str(payload.get("url") or "")
+    pid = str(payload.get("id") or "").strip()
+    url = str(payload.get("url") or "").strip()
+    match = pid or url
+    port = cfg.get("cdp_port", CDP_PORT)
+    closed = False
     try:
-        closed = wsclient.cdp_close_window(url, cfg.get("cdp_port", CDP_PORT))
-        if not closed:
-            return {"ok": False, "error": "window not found"}
-        # if no program windows remain, clear current
-        if not wsclient.cdp_program_windows(cfg.get("cdp_port", CDP_PORT)):
+        if match:
+            closed = wsclient.menu_close_window(match, port)
+    except Exception:
+        pass
+    if not closed and url:
+        try:
+            closed = wsclient.cdp_close_window(url, port)
+        except Exception:
+            pass
+    if not closed:
+        return {"ok": False, "error": "window not found"}
+    try:
+        if not wsclient.menu_windows(port) and not wsclient.cdp_program_windows(port):
             cfg["current"] = None
             save_cfg(cfg)
-        return {"ok": True}
-    except Exception as e:
-        return {"ok": False, "error": str(e)}
+    except Exception:
+        pass
+    return {"ok": True}
 
 
 def api_window(payload):
@@ -265,16 +310,25 @@ def api_window(payload):
     """
     cfg = load_cfg()
     action = str(payload.get("action") or "")
+    port = cfg.get("cdp_port", CDP_PORT)
+    if action not in ("maximize", "restore", "minimize"):
+        return {"ok": False, "error": "unknown window action"}
+    # Prefer the embedded desktop window manager; fall back to standalone CDP
+    # windows for native/legacy programs.
+    try:
+        if wsclient.menu_windows(port):
+            wsclient.menu_window_state(action, port)
+            return {"ok": True, "action": action, "desktop": True}
+    except Exception:
+        pass
     try:
         if action == "minimize":
-            closed = wsclient.cdp_close_windows(cfg.get("cdp_port", CDP_PORT))
+            closed = wsclient.cdp_close_windows(port)
             cfg["current"] = None
             save_cfg(cfg)
             return {"ok": True, "action": "minimize", "closed": len(closed)}
-        if action in ("maximize", "restore"):
-            r = wsclient.cdp_window_state(action, cfg.get("cdp_port", CDP_PORT))
-            return {"ok": True, "action": action, "bounds": r.get("bounds")}
-        return {"ok": False, "error": "unknown window action"}
+        r = wsclient.cdp_window_state(action, port)
+        return {"ok": True, "action": action, "bounds": r.get("bounds")}
     except Exception as e:
         return {"ok": False, "error": str(e)}
 
@@ -537,8 +591,6 @@ class Handler(BaseHTTPRequestHandler):
             rel = "index.html"
         if rel == "menu":
             rel = "menu.html"
-        if rel == "preview":
-            rel = "preview.html"
         full = os.path.normpath(os.path.join(STATIC, rel))
         if not full.startswith(STATIC + os.sep) or not os.path.isfile(full):
             return self._send(404, {"ok": False, "error": "not found"})
@@ -564,6 +616,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, api_screenshot())
             if path == "/api/config":
                 return self._send(200, {"ok": True, "config": load_cfg()})
+            if path == "/api/apps":
+                return self._send(200, api_apps())
             if path == "/api/version":
                 return self._send(200, {"ok": True, "version": _version()})
             if path.startswith("/api/"):

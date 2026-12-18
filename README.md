@@ -41,7 +41,7 @@
 飞牛网关 (/app/through-desktop, Unix socket app.sock)
         │
         ▼  server.py（以应用专属用户经 setpriv 降权运行）
-        ├── 静态页：index.html 管理页 / menu.html 桌面 + 开始菜单 / preview.html 预览页
+        ├── 静态页：index.html 设置页（含实时预览） / menu.html 桌面 + 开始菜单
         ├── 127.0.0.1:8899  仅本机，供 kiosk 桌面页面访问
         ├── CDP 9222        控制 Chromium 开关窗口、截图、注入输入
         └── sudo -n privhelper.py <action>   （sudoers 白名单，仅此脚本）

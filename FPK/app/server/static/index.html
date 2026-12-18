@@ -8,7 +8,7 @@
   :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2e38; --fg:#e8eaed; --mut:#9aa0ab; --acc:#4f8cff; --ok:#34c759; --warn:#ff9f0a; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
-  .wrap { max-width:860px; margin:0 auto; padding:24px 18px 60px; }
+  .wrap { max-width:1180px; margin:0 auto; padding:24px 18px 60px; }
   h1 { font-size:20px; margin:0 0 4px; font-weight:600; }
   .sub { color:var(--mut); font-size:13px; margin-bottom:22px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
@@ -18,6 +18,7 @@
   button.ghost { background:#262a33; color:var(--fg); }
   button.danger { background:#3a2024; color:#ff8a8a; }
   button:disabled { opacity:.5; cursor:not-allowed; }
+  button.sm { padding:6px 10px; font-size:12px; }
   .badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 10px; border-radius:20px; background:#262a33; color:var(--mut); }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--mut); }
   .dot.on { background:var(--ok); }
@@ -32,6 +33,77 @@
   .hint { color:var(--mut); font-size:12px; margin-top:8px; }
   .msg { font-size:12px; margin-top:10px; min-height:18px; color:var(--warn); }
   code { background:#11151b; padding:2px 6px; border-radius:5px; color:#9ecbff; font-size:12px; }
+  /* installed-app scanner */
+  .scanbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; padding:10px 12px;
+    background:#11151b; border:1px solid var(--line); border-radius:9px; }
+  .scanbar .lead { font-size:12px; color:var(--mut); }
+  .scanlist { max-height:340px; overflow:auto; margin-top:10px; border-top:1px solid var(--line); display:none; }
+  .scanlist.on { display:block; }
+  .scanrow { display:flex; align-items:center; gap:10px; padding:7px 8px; border-radius:7px; font-size:13px; }
+  .scanrow:hover { background:#1f2430; }
+  .scanrow input { width:auto; flex:none; }
+  .scanrow .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .scanrow .st { font-size:11px; color:var(--mut); flex:none; }
+  .scanrow .st.run { color:var(--ok); }
+  .scanrow .url { font-size:11px; color:var(--mut); flex:none; max-width:46%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .scanrow.added { opacity:.5; }
+  .scanfoot { display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    position:sticky; top:0; z-index:2; background:var(--card);
+    padding:8px 0; margin-bottom:4px; border-bottom:1px solid var(--line); }
+  /* 实时预览：已从独立预览页移入设置页 */
+  .pv-grid { display:grid; grid-template-columns:1fr; gap:16px; align-items:start; }
+  .pv-screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:16/9;
+    display:flex; align-items:center; justify-content:center; }
+  .pv-screen img { width:100%; height:100%; object-fit:contain; display:block; cursor:crosshair; outline:none; }
+  .pv-screen img:focus-visible { box-shadow:inset 0 0 0 2px var(--acc); }
+  /* 全屏预览 */
+  .pv-screen.fullscreen { position:fixed; inset:0; z-index:90; width:100vw; height:100vh;
+    aspect-ratio:auto; border-radius:0; background:#000; }
+  .pv-screen.fullscreen img { object-fit:contain; }
+  .pv-fsbtn { position:absolute; right:10px; top:10px; z-index:3; padding:5px 11px; font-size:12px;
+    background:rgba(0,0,0,.6); color:#fff; }
+  .pv-ph { color:#666; font-size:13px; }
+  .pv-live { position:absolute; left:10px; top:10px; display:flex; align-items:center; gap:6px;
+    background:rgba(0,0,0,.6); padding:4px 10px; border-radius:16px; font-size:11px; }
+  .pv-live .dot { background:#ff4d4f; box-shadow:0 0 6px #ff4d4f; }
+  .pv-caption { position:absolute; left:10px; bottom:10px; background:rgba(0,0,0,.6);
+    padding:5px 11px; border-radius:16px; font-size:12px; max-width:80%;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pv-apps { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:9px; }
+  .pv-app { position:relative; background:#22262f; border:1px solid var(--line); border-radius:10px;
+    padding:12px 8px; text-align:center; cursor:pointer; transition:.12s; }
+  .pv-app:hover { border-color:var(--acc); background:#28303d; }
+  .pv-app.run { border-color:var(--ok); }
+  .pv-ic { width:46px; height:46px; border-radius:12px; margin:0 auto 8px;
+    display:flex; align-items:center; justify-content:center; font-size:22px;
+    background:linear-gradient(135deg,#2563eb,#60a5fa); }
+  .pv-ic.game { background:linear-gradient(135deg,#7c3aed,#a855f7); }
+  .pv-ic.kodi { background:linear-gradient(135deg,#e11d48,#f59e0b); }
+  .pv-nm { font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pv-tag { position:absolute; right:5px; top:5px; width:8px; height:8px; border-radius:50%;
+    background:var(--ok); box-shadow:0 0 6px var(--ok); }
+  .pv-close { position:absolute; right:3px; bottom:3px; width:20px; height:20px; border-radius:6px;
+    background:#3a2024; color:#ff8a8a; font-size:12px; padding:0; line-height:20px; }
+  .pv-meta { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--mut); margin-top:8px; }
+  /* 模态框 */
+  .modal-mask { position:fixed; inset:0; background:rgba(0,0,0,.62); display:none;
+    align-items:center; justify-content:center; z-index:100; padding:16px; }
+  .modal-mask.on { display:flex; }
+  .modal { background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:20px; width:100%; max-width:460px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  .modal.wide { max-width:640px; }
+  .tabs { display:flex; gap:6px; border-bottom:1px solid var(--line); margin-bottom:18px; }
+  .tabs .tab { background:none; color:var(--mut); border-radius:7px 7px 0 0; border-bottom:2px solid transparent;
+    padding:9px 18px; font-size:13px; font-weight:500; }
+  .modal .tabs .tab { background:none; color:var(--mut); }
+  .tabs .tab.on { color:var(--acc); border-bottom-color:var(--acc); }
+  .tabpane { display:none; }
+  .tabpane.on { display:block; }
+  .modal h3 { margin:0 0 16px; font-size:16px; font-weight:600; }
+  .modal .fld { margin-bottom:12px; }
+  .modal .fld label { display:block; font-size:12px; color:var(--mut); margin-bottom:4px; }
+  .modal .acts { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
+  .modal .deltxt { font-size:14px; line-height:1.7; word-break:break-all; }
 </style>
 </head>
 <body>
@@ -43,20 +115,47 @@
     <h2>显示状态 <span class="badge"><span class="dot" id="dot"></span><span id="svc">-</span></span>
       <span class="badge" id="winbadge" style="display:none">已打开 <b id="wincount">0</b> 个程序窗口</span></h2>
     <div class="row">
-      <button id="btnPreview">打开预览</button>
-      <button id="btnOn" class="ghost">打开大屏菜单</button>
-      <button id="btnOff" class="ghost">关闭大屏</button>
-      <button id="btnHome" class="ghost">关闭窗口 · 返回桌面</button>
       <button id="btnDeps" class="ghost">安装浏览器/合成器</button>
     </div>
-    <div class="row" style="margin-top:10px">
-      <span style="font-size:12px;color:var(--mut)">程序窗口控制：</span>
-      <button id="btnWinMax" class="ghost" disabled>最大化</button>
-      <button id="btnWinRestore" class="ghost" disabled>还原</button>
-      <button id="btnWinMin" class="ghost" disabled>最小化到桌面</button>
-    </div>
-    <div class="hint">首次使用先点「安装浏览器/合成器」（装 chromium + weston，需联网约 150MB），再点「打开大屏菜单」。显示器会切到 VT7 显示桌面，用键鼠或遥控器选择程序；程序会在独立窗口打开，点「关闭窗口」或按 Esc 回到桌面。不想走到显示器前？点「打开预览」可在手机/电脑上看到大屏画面并直接控制。</div>
+    <div class="hint">首次使用先点「安装浏览器/合成器」（装 chromium + weston，需联网约 150MB）。大屏开关、回到桌面、窗口控制和远程输入已统一放在下方「实时预览」里；显示器会切到 VT7 显示桌面，程序在桌面窗口内打开，点「回到桌面」或按 Esc 可返回。</div>
     <div class="msg" id="msg1"></div>
+  </div>
+
+  <div class="card">
+    <h2>实时预览</h2>
+    <div class="pv-grid">
+      <div>
+        <div class="row" style="margin-bottom:10px">
+          <button id="pvRefresh" class="ghost sm">立即刷新</button>
+          <span class="hint" style="margin:0">点击画面可远程点击大屏；点一下画面后可用键盘输入。</span>
+        </div>
+        <div class="pv-screen" id="pvScreenBox">
+          <img id="pvScreen" tabindex="0" alt="大屏实时预览（点击可远程操作）" style="display:none">
+          <div class="pv-ph" id="pvPh">正在连接大屏…</div>
+          <div class="pv-live"><span class="dot"></span>LIVE</div>
+          <div class="pv-caption" id="pvCaption">桌面</div>
+          <button class="pv-fsbtn" id="pvFull" title="全屏预览">全屏</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <span style="font-size:12px;color:var(--mut)">大屏控制：</span>
+          <button id="pvHome" class="ghost sm">回到桌面</button>
+          <button id="pvDisplay" class="ghost sm">打开大屏</button>
+          <button id="pvCloseDisplay" class="ghost sm">关闭大屏</button>
+          <button id="pvWinMax" class="ghost sm" disabled>最大化</button>
+          <button id="pvWinRestore" class="ghost sm" disabled>还原</button>
+          <button id="pvWinMin" class="ghost sm" disabled>最小化</button>
+        </div>
+        <div class="msg" id="pvMsg"></div>
+      </div>
+      <div style="border-top:1px solid var(--line); padding-top:14px">
+        <div class="row" style="justify-content:space-between">
+          <span style="font-weight:600">程序控制</span>
+          <span class="hint" style="margin:0" id="pvMeta">运行中 0 · 程序 0</span>
+        </div>
+        <div class="pv-apps" id="pvApps" style="margin-top:10px"></div>
+        <div class="hint">绿色边框=窗口已在大屏打开；点图标启动，点右下角 × 关闭单个窗口。</div>
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -65,7 +164,7 @@
       <span>图标</span><span>名称</span><span>类型</span><span>目标（网址或命令）</span><span>启用</span><span></span>
     </div>
     <div id="progs"></div>
-    <div class="hint">网页类型填完整网址（如 <code>http://127.0.0.1:8789/</code>）；原生类型填 <code>kodi</code> 或一条命令。保存后大屏菜单自动更新。</div>
+    <div class="hint">网页类型填完整网址（如 <code>http://127.0.0.1:8789/</code>）；原生类型填 <code>kodi</code> 或一条命令。保存后大屏菜单自动更新。点「+ 添加」可手动填写或从飞牛应用中心扫描快速添加。</div>
     <div class="row" style="margin-top:12px">
       <button id="btnSave">保存程序列表</button>
       <label style="display:flex;align-items:center;gap:6px;color:var(--mut)"><input type="checkbox" id="autostart" style="width:auto"> 开机自动打开大屏</label>
@@ -103,9 +202,57 @@
   </div>
 </div>
 
+<!-- 添加程序 模态框 -->
+<div class="modal-mask" id="addMask">
+  <div class="modal wide">
+    <h3>添加程序</h3>
+    <div class="tabs">
+      <button class="tab on" data-tab="installed" id="tabInstalled">已安装</button>
+      <button class="tab" data-tab="custom" id="tabCustom">自定义</button>
+    </div>
+    <!-- 已安装：扫描飞牛应用 -->
+    <div class="tabpane on" id="paneInstalled">
+      <div class="scanbar">
+        <button id="btnScan" class="ghost" style="padding:6px 12px">扫描已安装程序</button>
+        <span class="lead" id="scanLead">扫描后勾选应用，一键加入程序列表</span>
+      </div>
+      <div class="scanlist" id="scanList" style="max-height:300px"></div>
+      <div class="acts"><button class="ghost" id="installedCancel">关闭</button></div>
+    </div>
+    <!-- 自定义：手动填写 -->
+    <div class="tabpane" id="paneCustom">
+      <div class="fld"><label>名称</label><input id="mfName" placeholder="程序名称"></div>
+      <div class="fld"><label>类型</label>
+        <select id="mfType"><option value="web">网页</option><option value="native">原生</option></select>
+      </div>
+      <div class="fld"><label>目标（网址或命令）</label><input id="mfTarget" placeholder="http://127.0.0.1:8789/"></div>
+      <div class="fld"><label>图标（一个字符）</label><input id="mfIcon" value="▣" maxlength="4"></div>
+      <div class="acts">
+        <button class="ghost" id="mfCancel">取消</button>
+        <button id="mfOk">添加并保存</button>
+      </div>
+      <div class="msg" id="mfMsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认 模态框 -->
+<div class="modal-mask" id="delMask">
+  <div class="modal">
+    <h3>删除程序</h3>
+    <div class="deltxt" id="delText">确定删除这个程序吗？</div>
+    <div class="acts">
+      <button class="ghost" id="delCancel">取消</button>
+      <button class="danger" id="delOk">确认删除</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 let cfg = null;
+// 用户正在编辑程序列表时的脏标记：为真则后台自动刷新不得覆盖输入框内容。
+let editingDirty = false;
 
 function toast(el, s){ el.textContent = s; if(s) setTimeout(()=>{ if(el.textContent===s) el.textContent=''; }, 4000); }
 
@@ -119,21 +266,34 @@ async function api(path, body){
   return r.json();
 }
 
+// 只更新运行状态显示，不触碰任何可编辑的输入框。
+function applyStatus(s){
+  $('ver').textContent = s.version || '-';
+  const active = s.display && s.display.service === 'active';
+  $('svc').textContent = active ? (s.display.cdp_ready ? '运行中 · 菜单就绪' : '运行中 · 浏览器启动中') : '已关闭';
+  $('dot').className = 'dot ' + (active ? 'on' : 'off');
+  const wins = s.windows || [];
+  $('winbadge').style.display = wins.length ? 'inline-flex' : 'none';
+  $('wincount').textContent = wins.length;
+  pvApplyStatus(s);  // 只分发已读取的状态，不再重复请求 /api/status
+}
+
+// 定时器/状态类刷新只走这里：绝不重建程序列表，避免冲掉未保存的编辑。
+async function refreshStatus(){
+  try { applyStatus(await api('/api/status')); } catch(e){}
+}
+
+// 完整刷新（首次加载、保存成功后调用）；编辑中存在未保存改动时保留输入框内容。
 async function refresh(){
   try {
     const s = await api('/api/status');
     cfg = s.config;
-    $('ver').textContent = s.version || '-';
-    const active = s.display && s.display.service === 'active';
-    $('svc').textContent = active ? (s.display.cdp_ready ? '运行中 · 菜单就绪' : '运行中 · 浏览器启动中') : '已关闭';
-    $('dot').className = 'dot ' + (active ? 'on' : 'off');
-    const wins = s.windows || [];
-    $('winbadge').style.display = wins.length ? 'inline-flex' : 'none';
-    $('wincount').textContent = wins.length;
-    ['btnWinMax','btnWinRestore','btnWinMin'].forEach(id=>{ $(id).disabled = !wins.length });
-    $('drm').value = cfg.drm_card || 'card1';
-    $('autostart').checked = !!cfg.autostart;
-    renderProgs(cfg.programs || []);
+    applyStatus(s);
+    if(!editingDirty){
+      $('drm').value = cfg.drm_card || 'card1';
+      $('autostart').checked = !!cfg.autostart;
+      renderProgs(cfg.programs || []);
+    }
   } catch(e){ toast($('msg1'), '状态读取失败: ' + e.message); }
 }
 
@@ -143,6 +303,7 @@ function renderProgs(progs){
   progs.forEach((p, i) => {
     const d = document.createElement('div');
     d.className = 'prog-edit';
+    d.dataset.id = p.id || '';
     d.innerHTML =
       '<input value="'+(p.icon||'▣')+'" data-f="icon" data-i="'+i+'" title="图标">' +
       '<input value="'+esc(p.name)+'" data-f="name" data-i="'+i+'" placeholder="名称">' +
@@ -234,45 +395,308 @@ function collect(){
     const g = f => r.querySelector('[data-f="'+f+'"]').value;
     progs.push({ icon:g('icon')||'▣', name:g('name').trim(), type:g('type'),
                  target:g('target').trim(), enabled:g('enabled')==='1',
-                 id: (cfg.programs[i] && cfg.programs[i].id) || ('p'+Date.now()+i) });
+                 id: r.dataset.id || ('p'+Date.now()+i) });
   });
   return progs;
 }
 
+function markDirty(){ editingDirty = true; }
+
+// ---- 添加/删除 模态框 ----
+function openMask(id){ $(id).classList.add('on'); }
+function closeMask(id){ $(id).classList.remove('on'); }
+// 点遮罩空白处关闭
+$('addMask').addEventListener('click', e=>{ if(e.target===$('addMask')) closeMask('addMask'); });
+$('delMask').addEventListener('click', e=>{ if(e.target===$('delMask')) closeMask('delMask'); });
+function switchTab(which){
+  const custom = which === 'custom';
+  $('tabCustom').classList.toggle('on', custom);
+  $('tabInstalled').classList.toggle('on', !custom);
+  $('paneCustom').classList.toggle('on', custom);
+  $('paneInstalled').classList.toggle('on', !custom);
+}
+$('tabCustom').onclick = () => switchTab('custom');
+$('tabInstalled').onclick = () => switchTab('installed');
 $('btnAdd').onclick = () => {
-  const progs = collect();
-  progs.push({icon:'▣', name:'新程序', type:'web', target:'http://127.0.0.1:8789/', enabled:true, id:'p'+Date.now()});
-  renderProgs(progs);
+  $('mfName').value=''; $('mfType').value='web';
+  $('mfTarget').value='http://127.0.0.1:8789/'; $('mfIcon').value='▣';
+  $('mfMsg').textContent='';
+  // 重置扫描区：清空结果、收起列表
+  $('scanList').innerHTML=''; $('scanList').classList.remove('on');
+  $('scanLead').textContent='扫描后勾选应用，一键加入程序列表';
+  switchTab('custom');  // 每次打开默认「自定义」
+  openMask('addMask'); $('mfName').focus();
 };
+$('mfCancel').onclick = () => closeMask('addMask');
+$('installedCancel').onclick = () => closeMask('addMask');
+$('mfOk').onclick = async () => {
+  const name=$('mfName').value.trim(), target=$('mfTarget').value.trim();
+  if(!name){ toast($('mfMsg'),'请填写名称'); return; }
+  if(!target){ toast($('mfMsg'),'请填写目标网址或命令'); return; }
+  const progs = collect();
+  progs.push({ icon:$('mfIcon').value.trim()||'▣', name, type:$('mfType').value,
+               target, enabled:true, id:'p'+Date.now() });
+  renderProgs(progs);
+  markDirty();
+  closeMask('addMask');
+  const ok = await saveAll($('msg2'), '已添加并保存「'+name+'」，大屏菜单已更新');
+  if(!ok) markDirty();  // 保存失败时保留脏标记，允许手动补存
+};
+
+// ---- installed-app scanner ----
+let scannedApps = [];
+function firstChar(name){ return (name||'?').trim().charAt(0).toUpperCase() || '▣'; }
+async function doScan(){
+  toast($('scanLead'), '正在扫描已安装应用…');
+  $('btnScan').disabled = true;
+  try{
+    const r = await api('/api/apps');
+    if(!r.ok){ toast($('scanLead'), '扫描失败: '+(r.error||'未知错误')); return; }
+    scannedApps = r.apps || [];
+    const box = $('scanList');
+    box.innerHTML = '';
+    if(!scannedApps.length){
+      box.innerHTML = '<div class="hint">未扫描到可添加的应用。</div>';
+      box.classList.add('on');
+      toast($('scanLead'), '未发现可添加的应用');
+      return;
+    }
+    const existing = new Set(collect().map(p=>p.target));
+    const head = document.createElement('div');
+    head.className = 'scanfoot';
+    head.innerHTML =
+      '<button class="ghost" id="scanAll" style="padding:5px 11px">全选</button>' +
+      '<button class="ghost" id="scanNone" style="padding:5px 11px">取消全选</button>' +
+      '<button id="scanAdd" style="padding:5px 12px">加入程序列表</button>' +
+      '<span class="lead" id="scanCount"></span>';
+    box.appendChild(head);
+    scannedApps.forEach((a, i)=>{
+      const already = existing.has(a.target);
+      const row = document.createElement('label');
+      row.className = 'scanrow' + (already?' added':'');
+      const running = /running/i.test(a.status||'');
+      row.innerHTML =
+        '<input type="checkbox" data-scan="'+i+'"'+(already?' disabled':'')+'>' +
+        '<span class="nm">'+esc(a.name)+'</span>' +
+        '<span class="st'+(running?' run':'')+'">'+(running?'运行中':esc(a.status||''))+'</span>' +
+        '<span class="url">'+esc(a.target||'')+'</span>' +
+        (already?'<span class="st">已添加</span>':'');
+      box.appendChild(row);
+    });
+    box.classList.add('on');
+    const count = () => box.querySelectorAll('input[data-scan]:checked').length;
+    const upd = () => { $('scanCount').textContent = '已选 '+count()+' 个'; };
+    head.querySelector('#scanAll').onclick = ()=>{ box.querySelectorAll('input[data-scan]:not(:disabled)').forEach(c=>c.checked=true); upd(); };
+    head.querySelector('#scanNone').onclick = ()=>{ box.querySelectorAll('input[data-scan]').forEach(c=>c.checked=false); upd(); };
+    head.querySelector('#scanAdd').onclick = async ()=>{
+      const picks = [...box.querySelectorAll('input[data-scan]:checked')].map(c=>scannedApps[+c.dataset.scan]);
+      if(!picks.length){ toast($('scanCount'), '请先勾选应用'); return; }
+      const progs = collect();
+      const have = new Set(progs.map(p=>p.target));
+      let added = 0;
+      picks.forEach(a=>{
+        if(have.has(a.target)) return;
+        have.add(a.target); added++;
+        progs.push({ id:'p'+Date.now()+Math.random().toString(36).slice(2,6),
+                     name:a.name, type:'web', target:a.target,
+                     icon:firstChar(a.name), enabled:true });
+      });
+      if(!added){ toast($('scanCount'), '所选应用已在列表中'); return; }
+      renderProgs(progs);
+      markDirty();
+      box.querySelectorAll('input[data-scan]:checked').forEach(c=>{ c.checked=false; c.disabled=true; });
+      upd();
+      const ok = await saveAll($('scanLead'), '已加入并保存 '+added+' 个，大屏菜单已更新');
+      if(ok) closeMask('addMask');  // 加入成功则关闭模态框，展示更新后的列表
+      else markDirty();  // 保存失败时保留脏标记，允许手动补存
+    };
+    upd();
+    toast($('scanLead'), '扫描到 '+scannedApps.length+' 个应用，勾选后加入列表');
+  }catch(e){ toast($('scanLead'), '扫描失败: '+e.message); }
+  finally{ $('btnScan').disabled = false; }
+}
+$('btnScan').onclick = doScan;
+let pendingDelIdx = -1;
 $('progs').addEventListener('click', e => {
   if(e.target.dataset.del !== undefined){
-    const progs = collect(); progs.splice(parseInt(e.target.dataset.del),1); renderProgs(progs);
+    pendingDelIdx = parseInt(e.target.dataset.del);
+    const p = (collect())[pendingDelIdx];
+    $('delText').textContent = '确定删除程序「'+((p&&p.name)||'未命名')+'」吗？删除后会自动保存并更新大屏菜单。';
+    openMask('delMask');
   }
 });
-$('btnSave').onclick = async () => {
-  const body = { programs: collect(), drm_card: $('drm').value.trim()||'card1', autostart: $('autostart').checked };
-  const r = await api('/api/programs', body);
-  toast($('msg2'), r.ok ? '已保存，大屏菜单已更新' : ('保存失败: '+(r.error||'')));
-  refresh();
+$('delCancel').onclick = () => closeMask('delMask');
+$('delOk').onclick = async () => {
+  if(pendingDelIdx < 0) return;
+  const name = (collect())[pendingDelIdx]?.name || '程序';
+  const progs = collect(); progs.splice(pendingDelIdx,1); renderProgs(progs);
+  markDirty();
+  pendingDelIdx = -1;
+  closeMask('delMask');
+  const ok = await saveAll($('msg2'), '已删除「'+name+'」并保存，大屏菜单已更新');
+  if(!ok) markDirty();
 };
-$('btnPreview').onclick = () => { window.open(BASE + '/preview', '_blank'); };
-$('btnOn').onclick = async () => { toast($('msg1'),'正在打开大屏…'); const r=await api('/api/display/on',{}); toast($('msg1'), r.ok?'已打开，请看显示器':'失败: '+(r.err||r.error||'')); setTimeout(refresh,3000); };
-$('btnOff').onclick = async () => { const r=await api('/api/display/off',{}); toast($('msg1'), r.ok?'已关闭，显示器回到文本界面':'失败: '+(r.err||'')); setTimeout(refresh,2000); };
-$('btnHome').onclick = async () => { const r=await api('/api/home',{}); toast($('msg1'), r.ok?('已关闭窗口，回到桌面'):'失败: '+(r.error||'')); setTimeout(refresh,400); };
-async function winAction(action, okMsg){
-  const r=await api('/api/window',{action});
-  toast($('msg1'), r.ok?okMsg:('失败: '+(r.error||'')));
-  setTimeout(refresh,400);
+// 只要程序列表里有任何输入发生变化，就标记为编辑中，阻止后台刷新覆盖。
+$('progs').addEventListener('input', markDirty);
+$('progs').addEventListener('change', markDirty);
+async function saveAll(msgEl, okMsg){
+  msgEl = msgEl || $('msg2');
+  const body = { programs: collect(), drm_card: $('drm').value.trim()||'card1', autostart: $('autostart').checked };
+  let r;
+  try { r = await api('/api/programs', body); }
+  catch(e){ toast(msgEl, '保存失败: '+e.message); return false; }
+  toast(msgEl, r.ok ? (okMsg || '已保存，大屏菜单已更新') : ('保存失败: '+(r.error||'')));
+  if(r.ok) editingDirty = false;  // 保存成功后才允许后台刷新重建列表
+  refresh();
+  return !!r.ok;
 }
-$('btnWinMax').onclick = () => winAction('maximize','程序窗口已最大化');
-$('btnWinRestore').onclick = () => winAction('restore','程序窗口已还原');
-$('btnWinMin').onclick = () => winAction('minimize','已最小化到桌面');
+$('btnSave').onclick = () => saveAll();
 $('btnDeps').onclick = async () => { toast($('msg1'),'正在安装 chromium + weston，请稍候（约 1-3 分钟）…'); const r=await api('/api/install-deps',{}); toast($('msg1'), r.ok?'依赖已就绪':'安装失败: '+(r.err||r.out||'')); };
+// ---- 实时预览（已从独立预览页移入设置页）----
+const PV_BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
+let pvProgs=[], pvWindows=[], pvShotVw=0, pvShotVh=0;
+function pvToast(s){ toast($('pvMsg'), s); }
+function pvNormTarget(u){
+  let s=String(u||'').trim();
+  if(!s) return '';
+  try{ s=new URL(s, location.href).href }catch(e){}
+  return s.replace(/#.*$/, '').replace(/\/+$/, '');
+}
+function pvSameTarget(a,b){
+  const x=pvNormTarget(a), y=pvNormTarget(b);
+  return !!x && x===y;
+}
+function pvIsRun(p){
+  return pvWindows.some(w=>{
+    if(!w) return false;
+    if(w.embedded) return !!p.id && w.id===p.id;
+    return pvSameTarget(w.url, p.target);
+  });
+}
+function pvClass(p){
+  const s=(p.id+' '+p.name+' '+p.target).toLowerCase();
+  if(/ra2|red.?alert|红警|game|游戏|战/.test(s)) return 'game';
+  if(/kodi|影音|video|movie|播放|影视/.test(s)) return 'kodi';
+  return '';
+}
+function pvGlyph(p){
+  const c=pvClass(p);
+  if(c==='game') return '🎮';
+  if(c==='kodi') return '▶️';
+  if(p.type==='web') return '🌐';
+  return '▦';
+}
+function pvShortUrl(u){
+  try{ const x=new URL(u); return x.hostname+':'+(x.port||80)+(x.pathname==='/'?'':x.pathname) }
+  catch(e){ return u||'程序' }
+}
+function pvRenderApps(){
+  const box=$('pvApps'); box.innerHTML='';
+  if(!pvProgs.length){ box.innerHTML='<div class="hint" style="grid-column:1/-1">还没有程序，请先在下方程序列表添加。</div>'; return }
+  pvProgs.forEach(p=>{
+    const run=pvIsRun(p);
+    const el=document.createElement('div');
+    el.className='pv-app'+(run?' run':'');
+    el.innerHTML=(run?'<span class="pv-tag"></span>':'')+
+      '<div class="pv-ic">'+pvGlyph(p)+'</div><div class="pv-nm">'+esc(p.name||'程序')+'</div>'+
+      (run?'<button class="pv-close" title="关闭窗口">×</button>':'');
+    el.querySelector('.pv-ic').className='pv-ic '+pvClass(p);
+    el.onclick=e=>{
+      if(e.target.classList.contains('pv-close')){ e.stopPropagation(); pvCloseOne(p); return }
+      pvLaunch(p);
+    };
+    box.appendChild(el);
+  });
+}
+function pvApplyStatus(s){
+  pvProgs = s.programs || [];
+  pvWindows = s.windows || [];
+  const active = s.display && s.display.service === 'active';
+  $('pvDisplay').disabled = active;
+  $('pvCloseDisplay').disabled = !active;
+  ['pvWinMax','pvWinRestore','pvWinMin'].forEach(id=>{ $(id).disabled = !pvWindows.length });
+  $('pvCaption').textContent = pvWindows.length ? ('程序窗口 · ' + pvShortUrl(pvWindows[0].url)) : '桌面';
+  $('pvMeta').textContent = '运行中 ' + pvWindows.length + ' · 程序 ' + pvProgs.length;
+  pvRenderApps();
+}
+async function pvLoadShotMeta(){
+  try{ const r=await api('/api/screenshot'); if(r.ok){ pvShotVw=r.vw||0; pvShotVh=r.vh||0 } }
+  catch(e){}
+}
+function pvStartStream(){
+  const img=$('pvScreen');
+  img.src = PV_BASE + '/api/stream?t=' + Date.now();
+  img.style.display='block';
+  $('pvPh').style.display='none';
+}
+function pvPoint(e){
+  const img=$('pvScreen'), r=img.getBoundingClientRect();
+  const iw=img.naturalWidth, ih=img.naturalHeight;
+  if(!iw || !ih) return {x:0,y:0};
+  const scale=Math.min(r.width/iw, r.height/ih);
+  const left=r.left+(r.width-iw*scale)/2, top=r.top+(r.height-ih*scale)/2;
+  const kx=pvShotVw&&iw ? pvShotVw/iw : 1, ky=pvShotVh&&ih ? pvShotVh/ih : 1;
+  return {x:Math.round((e.clientX-left)/scale*kx), y:Math.round((e.clientY-top)/scale*ky)};
+}
+async function pvSendInput(p){
+  try{ const r=await api('/api/input',p); if(!r.ok) pvToast('远程输入失败: '+(r.error||'')) }
+  catch(e){ pvToast('远程输入失败: '+e.message) }
+}
+async function pvLaunch(p){
+  pvToast('正在大屏打开「'+p.name+'」…');
+  const r=await api('/api/launch',{id:p.id});
+  pvToast(r.ok ? ('已在大屏打开「'+p.name+'」') : ('启动失败: '+(r.error||'')));
+  setTimeout(refreshStatus,1200);
+}
+async function pvCloseOne(p){
+  pvToast('正在关闭「'+p.name+'」…');
+  const r=await api('/api/close-window',{id:p.id, url:p.target});
+  pvToast(r.ok ? '已关闭窗口' : ('关闭失败: '+(r.error||'')));
+  setTimeout(refreshStatus,800);
+}
+async function pvWinAction(action, okMsg){
+  const r=await api('/api/window',{action});
+  pvToast(r.ok ? okMsg : ('失败: '+(r.error||'')));
+  setTimeout(refreshStatus,700);
+}
+$('pvScreen').addEventListener('click', e=>{
+  e.preventDefault(); $('pvScreen').focus();
+  const p=pvPoint(e); pvSendInput({type:'click',x:p.x,y:p.y});
+});
+$('pvScreen').addEventListener('keydown', e=>{
+  const special=['Enter','Escape','Backspace','Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown',
+                 'Home','End','PageUp','PageDown','Delete',' '];
+  if(special.includes(e.key)||(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey)){
+    e.preventDefault();
+    pvSendInput({type:'key',key:e.key,code:e.code,text:e.key.length===1?e.key:''});
+  }
+});
+$('pvScreen').onerror=()=>{ $('pvPh').style.display='block'; setTimeout(pvStartStream,2000) };
+$('pvFull').onclick = e => {
+  e.stopPropagation();
+  const box = $('pvScreenBox'), on = !box.classList.contains('fullscreen');
+  box.classList.toggle('fullscreen', on);
+  $('pvFull').textContent = on ? '退出全屏' : '全屏';
+  if(on) $('pvScreen').focus();
+};
+$('pvRefresh').onclick=()=>{ pvStartStream(); refreshStatus() };
+$('pvHome').onclick=async()=>{ pvToast('正在回到桌面…'); const r=await api('/api/home',{}); pvToast(r.ok?'已回到桌面':('失败: '+(r.error||''))); setTimeout(refreshStatus,800) };
+$('pvDisplay').onclick=async()=>{ pvToast('正在打开大屏…'); const r=await api('/api/display/on',{}); pvToast(r.ok?'大屏已打开':'失败: '+(r.err||r.error||'')); setTimeout(refreshStatus,3500) };
+$('pvCloseDisplay').onclick=async()=>{ const r=await api('/api/display/off',{}); pvToast(r.ok?'大屏已关闭':'失败: '+(r.err||'')); setTimeout(refreshStatus,1500) };
+$('pvWinMax').onclick=()=>pvWinAction('maximize','程序窗口已最大化');
+$('pvWinRestore').onclick=()=>pvWinAction('restore','程序窗口已还原');
+$('pvWinMin').onclick=()=>pvWinAction('minimize','已最小化到桌面');
+$('drm').addEventListener('input', markDirty);
+$('drm').addEventListener('change', markDirty);
+$('autostart').addEventListener('change', markDirty);
 
 refreshDrm();
 refresh();
 refreshAudio();
-setInterval(refresh, 8000);
+pvLoadShotMeta();
+pvStartStream();
+// 统一状态轮询：一次请求同时刷新顶部状态与预览，不再重建程序列表（避免冲掉未保存的编辑）。
+setInterval(refreshStatus, 4000);
 </script>
 </body>
 </html>

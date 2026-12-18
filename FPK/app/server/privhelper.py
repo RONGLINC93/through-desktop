@@ -334,7 +334,141 @@ def action_audio_mute():
     print("mute set")
 
 
+# Titles that mean "this is not the app's own page" (generic gateway/dashboard
+# shells returned for unmatched paths). Used to reject false-positive URLs.
+_FAKE_TITLES = ("dpanel", "invalid token", "fnos", "飞牛", "login - dpanel")
+
+
+def _probe_url(url, timeout=2):
+    """Return (ok, title) for a localhost URL, using a short bounded request."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.status < 200 or resp.status >= 400:
+                return False, ""
+            body = resp.read(24000).decode("utf-8", "replace")
+    except Exception:
+        return False, ""
+    m = re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S)
+    title = (m.group(1).strip()[:60] if m else "")
+    low = title.lower()
+    if any(x in low for x in _FAKE_TITLES):
+        return False, title
+    return True, title
+
+
+def _app_candidate_urls(appdir):
+    """Extract candidate localhost URLs from an app's ui/config.
+
+    Returns a list of (url, title) hints. Numeric-port 'url' entries become a
+    direct http://127.0.0.1:<port><path> candidate. Variables such as
+    ${wizard_http_port} are resolved from config/*.json when possible.
+    """
+    cfg = os.path.join(appdir, "ui", "config")
+    if not os.path.isfile(cfg):
+        return []
+    try:
+        data = json.load(open(cfg, encoding="utf-8", errors="replace"))
+    except Exception:
+        return []
+    # Collect simple ${var} -> value from the app's own config json files.
+    variables = {}
+    conf_dir = os.path.join(appdir, "config")
+    if os.path.isdir(conf_dir):
+        for fn in os.listdir(conf_dir):
+            if not fn.endswith(".json"):
+                continue
+            try:
+                j = json.load(open(os.path.join(conf_dir, fn), encoding="utf-8",
+                                   errors="replace"))
+                if isinstance(j, dict):
+                    variables.update({k: str(v) for k, v in j.items()
+                                      if isinstance(v, (str, int))})
+            except Exception:
+                pass
+    out = []
+    entries = data.get(".url", {}) if isinstance(data, dict) else {}
+    for v in entries.values():
+        if not isinstance(v, dict):
+            continue
+        port = str(v.get("port", "")).strip()
+        m = re.match(r"\$\{(\w+)\}", port)
+        if m:
+            port = variables.get(m.group(1), "")
+        if not port.isdigit():
+            continue
+        proto = v.get("protocol") or "http"
+        if proto not in ("http", "https"):
+            proto = "http"
+        path = v.get("url", "") or "/"
+        if not str(path).startswith("/"):
+            path = "/" + str(path)
+        out.append(("%s://127.0.0.1:%s%s" % (proto, port, path),
+                    str(v.get("title", ""))))
+    return out
+
+
+def action_list_apps():
+    """List installed fnOS apps that are directly reachable on localhost.
+
+    Uses appcenter-cli for authoritative app names/descriptions, then reads
+    each app's ui/config for a numeric local port and verifies reachability.
+    Only verified apps are returned, with a ready-to-use target URL. This is
+    the data source for the management page's 'scan installed apps' feature.
+    """
+    need_root()
+    cli = "/usr/trim/bin/appcenter-cli"
+    app_root = "/vol1/@appcenter"
+    names = {}
+    if os.path.exists(cli):
+        p = subprocess.run([cli, "list"], stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, timeout=40)
+        for line in (p.stdout or "").splitlines():
+            if "│" not in line and "|" not in line:
+                continue
+            parts = [c.strip() for c in re.split(r"[|│]", line)]
+            parts = [c for c in parts if c != ""]
+            if len(parts) < 4:
+                continue
+            appname, display, _ver, status = parts[0], parts[1], parts[2], parts[3]
+            if not appname or set(appname) <= set("─┌├└│ "):
+                continue
+            if appname.lower() in ("app", "appname"):
+                continue
+            names[appname] = (display or appname, status)
+    rows = []
+    for appname, (display, status) in sorted(names.items()):
+        low = appname.lower()
+        if low == "through-desktop":
+            continue
+        if (re.match(r"^(nodejs|python|java|bunjs|git|bun|nvidia-|fn-desk)", low)
+                or low.startswith("trim.")
+                or low.startswith("fndesk_")
+                or low.endswith(("_source", "-source"))
+                or "driver" in low or "cuda" in low):
+            continue
+        appdir = os.path.join(app_root, appname)
+        seen = set()
+        for url, hint in _app_candidate_urls(appdir):
+            if url in seen:
+                continue
+            seen.add(url)
+            ok, title = _probe_url(url)
+            if not ok:
+                continue
+            # Prefer the app's Chinese display name; fall back to probed title.
+            label = display if display and "${" not in display else (title or hint or display)
+            rows.append({"id": appname, "name": label, "appname": appname,
+                         "status": status, "target": url, "type": "web",
+                         "title": title})
+            break  # one verified URL per app is enough
+    print(json.dumps({"ok": True, "scanned": len(names), "apps": rows},
+                     ensure_ascii=False))
+
+
 ACTIONS = {
+    "list-apps": action_list_apps,
     "install-deps": action_install_deps,
     "write-unit": action_write_unit,
     "display-on": action_display_on,
