@@ -1268,7 +1268,8 @@ function renderDeskIcons(){
     const ic=iconFor(d);
     const el=document.createElement('div');
     el.className='dicon'; el.dataset.desk=idx;
-    el.innerHTML='<div class="ic" style="background:'+ic.bg+';border-radius:11px;padding:3px">'+ic.g+'</div>'+
+    const real=/<img/.test(ic.g);
+    el.innerHTML='<div class="ic"'+(real?'':' style="background:'+ic.bg+';border-radius:11px;padding:3px"')+'>'+ic.g+'</div>'+
                  '<div class="lb">'+esc(d.name)+'</div>';
     el.onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.dicon').forEach(x=>x.classList.remove('sel')); el.classList.add('sel') };
     el.ondblclick=e=>{ e.stopPropagation(); el.classList.remove('sel');

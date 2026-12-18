@@ -36,6 +36,8 @@ TARGET = os.environ.get("FKH_TARGET") or os.path.dirname(BASE)
 CFG_PATH = os.path.join(ETC, "config.json")
 CDP_PORT = 9222
 MENU_URL = "http://127.0.0.1:8899/menu"
+FNOS_WEB_URL = "http://127.0.0.1:5666/"
+SCREEN_MODES = {"desktop": MENU_URL, "fnos": FNOS_WEB_URL}
 MAX_BODY = 4 * 1024 * 1024
 
 # Taskbar weather widget: Open-Meteo (no API key), cached for 10 minutes.
@@ -93,6 +95,7 @@ DEFAULT_CFG = {
     "drm_card": "card1",
     "cdp_port": CDP_PORT,
     "autostart": False,
+    "screen_mode": "desktop",
     "current": None,
     "audio_card": "",
     "audio_profile": "",
@@ -437,9 +440,40 @@ def _close_all_program_windows(port):
     return total
 
 
+def _apply_screen_mode(mode, cfg=None):
+    """Persist and immediately apply the fullscreen display mode."""
+    if mode not in SCREEN_MODES:
+        return {"ok": False, "error": "unknown screen mode"}
+    cfg = cfg if cfg is not None else load_cfg()
+    url = SCREEN_MODES[mode]
+    cfg["screen_mode"] = mode
+    cfg["menu_url"] = url
+    save_cfg(cfg)
+    # Keep DH_MENU in the systemd unit in sync so the mode survives a restart.
+    sudo("write-unit")
+    live = False
+    try:
+        wsclient.kiosk_navigate(url, cfg.get("cdp_port", CDP_PORT))
+        live = True
+    except Exception as e:
+        log("screen mode navigate failed: %s" % e)
+    return {"ok": True, "mode": mode, "url": url, "live": live}
+
+
+def api_screen_mode(payload):
+    mode = str(payload.get("mode") or "").strip()
+    r = _apply_screen_mode(mode)
+    if r.get("ok"):
+        notify("显示模式", "已切换到%s" % ("飞牛web" if mode == "fnos" else "直通桌面"))
+    return r
+
+
 def api_home():
     """Return to the desktop: close all program windows, keep the menu window."""
     cfg = load_cfg()
+    if cfg.get("screen_mode") == "fnos":
+        r = _apply_screen_mode("desktop", cfg)
+        return {"ok": r.get("ok"), "closed": 0, "mode": "desktop"}
     try:
         closed = _close_all_program_windows(cfg.get("cdp_port", CDP_PORT))
         cfg["current"] = None
@@ -1339,6 +1373,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, api_display_on())
             if path == "/api/display/off":
                 return self._send(200, api_display_off())
+            if path == "/api/screen-mode":
+                return self._send(200, api_screen_mode(payload))
             if path == "/api/input":
                 return self._send(200, api_input(payload))
             if path == "/api/audio":

@@ -41,6 +41,7 @@
   button:disabled { opacity:.5; cursor:not-allowed; }
   button.sm { padding:6px 10px; font-size:12px; }
   .badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 10px; border-radius:20px; background:#262a33; color:var(--mut); }
+  .tag { display:inline-flex; align-items:center; font-size:12px; padding:4px 10px; border-radius:20px; background:#24314a; color:#9ecbff; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--mut); }
   .dot.on { background:var(--ok); }
   .dot.off { background:#666; }
@@ -254,6 +255,15 @@
             <span class="hint" style="margin:0">自动列出显卡和接口状态，选「已连接」的那一项即可</span>
           </div>
         </div>
+        <div class="card">
+          <h2>大屏显示内容</h2>
+          <div class="row">
+            <button id="btnMode" class="ghost">切换</button>
+            <span class="tag" id="modeTag">直通桌面</span>
+          </div>
+          <div class="hint">「直通桌面」显示可选择程序的大屏菜单；「飞牛web」全屏显示飞牛 NAS 的 Web 管理页面。切换立即生效并保存，重启大屏后仍保持。</div>
+          <div class="msg" id="modeMsg"></div>
+        </div>
       </section>
 
       <section class="page" data-page="audio">
@@ -400,6 +410,7 @@ async function refresh(){
     const s = await api('/api/status');
     cfg = s.config;
     applyStatus(s);
+    renderScreenMode();
     if(!editingDirty){
       $('drm').value = cfg.drm_card || 'card1';
       $('autostart').checked = !!cfg.autostart;
@@ -407,6 +418,28 @@ async function refresh(){
     }
   } catch(e){ toast($('msg1'), '状态读取失败: ' + e.message); }
 }
+
+function renderScreenMode(){
+  const fnos = (cfg && cfg.screen_mode) === 'fnos';
+  $('modeTag').textContent = fnos ? '飞牛web' : '直通桌面';
+  $('btnMode').textContent = fnos ? '切回直通桌面' : '切换到飞牛web';
+}
+$('btnMode').onclick = async () => {
+  const next = (cfg && cfg.screen_mode) === 'fnos' ? 'desktop' : 'fnos';
+  $('btnMode').disabled = true;
+  toast($('modeMsg'), '正在切换…');
+  try {
+    const r = await api('/api/screen-mode', { mode: next });
+    if (r.ok) {
+      cfg.screen_mode = r.mode;
+      renderScreenMode();
+      toast($('modeMsg'), r.live ? '已切换到' + (next === 'fnos' ? '飞牛web' : '直通桌面') : '已保存，打开大屏后生效');
+    } else {
+      toast($('modeMsg'), '切换失败: ' + (r.error || ''));
+    }
+  } catch(e) { toast($('modeMsg'), '切换失败: ' + e.message); }
+  $('btnMode').disabled = false;
+};
 
 function renderProgs(progs){
   const box = $('progs');

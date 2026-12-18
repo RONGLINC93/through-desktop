@@ -243,6 +243,27 @@ def cdp_navigate(port, url, match=None):
         ws.close()
 
 
+def kiosk_target(port=9222):
+    """The full-screen kiosk page: the menu, or the fnOS web when switched."""
+    targets = [t for t in cdp_targets(port) if t.get("type") == "page"]
+    if not targets:
+        raise WsError("no page target")
+    for t in targets:
+        if MENU_MARK in t.get("url", "") or FNOS_MARK in t.get("url", ""):
+            return t
+    return targets[0]
+
+
+def kiosk_navigate(url, port=9222):
+    """Switch the kiosk page between the desktop menu and a fullscreen site."""
+    t = kiosk_target(port)
+    ws = WS(t["webSocketDebuggerUrl"]).connect()
+    try:
+        return ws.command("Page.navigate", {"url": url})
+    finally:
+        ws.close()
+
+
 # ---------------------------------------------------------------- windowed mode
 # The kiosk menu lives in the main chromium window. Launching a program should
 # open a SEPARATE, normal-sized window on top of the desktop instead of
@@ -251,8 +272,9 @@ def cdp_navigate(port, url, match=None):
 
 MENU_MARK = ":8899/menu"  # identifies the persistent desktop/menu window
 PREVIEW_MARK = ":8899/preview"  # the remote preview page (not a program)
+FNOS_MARK = "127.0.0.1:5666"  # fnOS web shown fullscreen instead of the desktop
 # All of these are app-owned windows, never user programs.
-UI_MARKS = (MENU_MARK, PREVIEW_MARK)
+UI_MARKS = (MENU_MARK, PREVIEW_MARK, FNOS_MARK)
 
 
 def is_ui_window(url):
