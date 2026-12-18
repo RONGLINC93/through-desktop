@@ -60,7 +60,15 @@ do_stop(){
     fi
     rm -f "$PID_FILE"
   fi
-  rm -f "$SOCK_PATH"; log "stopped"; return 0
+  rm -f "$SOCK_PATH"
+  # 显示层是独立 systemd 单元，不归应用中心管理：只 kill server.py 会让
+  # Chromium/Weston 继续占着显示器（屏幕停在飞牛主页）。停用时一并关闭，
+  # 并把虚拟终端交还飞牛文本界面（service 的 ExecStopPost 也会做这件事）。
+  log "stopping display service"
+  systemctl stop through-desktop.service 2>/dev/null || true
+  /bin/chvt 1 2>/dev/null || true
+  systemctl --no-block start getty@tty1.service 2>/dev/null || true
+  log "stopped"; return 0
 }
 case "$1" in
   start) do_start || exit 1; exit 0 ;;

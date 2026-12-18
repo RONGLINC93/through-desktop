@@ -244,12 +244,26 @@ def cdp_navigate(port, url, match=None):
 
 
 def kiosk_target(port=9222):
-    """The full-screen kiosk page: the menu, or the fnOS web when switched."""
+    """The full-screen kiosk page: the menu, or the fnOS web when switched.
+
+    Prefer an exact home/menu URL. A plain FNOS_MARK substring match would also
+    hit app pages such as /v or /v/video/... and pick the wrong window.
+    """
     targets = [t for t in cdp_targets(port) if t.get("type") == "page"]
     if not targets:
         raise WsError("no page target")
+    # Exact menu page first.
     for t in targets:
-        if MENU_MARK in t.get("url", "") or FNOS_MARK in t.get("url", ""):
+        u = t.get("url", "")
+        if MENU_MARK in u and "/preview" not in u:
+            return t
+    # Exact fnOS home (bare host, no app path).
+    for t in targets:
+        if t.get("url", "").rstrip("/").endswith(":5666"):
+            return t
+    # Fallback: any fnOS page, then the first page.
+    for t in targets:
+        if FNOS_MARK in t.get("url", ""):
             return t
     return targets[0]
 
@@ -289,7 +303,45 @@ def fnos_home(url, port=9222):
         ws.command("Page.navigate", {"url": url})
     finally:
         ws.close()
+    # The home window may have been left in a normal/maximized state by an app
+    # exiting fullscreen. Re-discover the home target after the other windows
+    # are gone (window ids can change), let the navigation settle, then force
+    # it back to a true kiosk fullscreen window.
+    import time as _t
+    _t.sleep(0.8)
+    try:
+        home = kiosk_target(port)
+        set_window_fullscreen(home.get("id"), port)
+    except Exception:
+        pass
+    # Page.navigate replaced the home document, so the window.open hijack that
+    # Runtime.evaluate installed on the old document is gone. Re-inject it with
+    # force=True (the target id is unchanged and would otherwise be skipped by
+    # the dedupe), or the next app launched from home opens fullscreen again.
+    try:
+        home = kiosk_target(port)
+        if FNOS_MARK in home.get("url", ""):
+            _inject_fnos_hijack(home, port, force=True)
+    except Exception:
+        pass
     return closed
+
+
+def set_window_fullscreen(target_id, port=9222, timeout=8):
+    """Force the window owning *target_id* to fullscreen (kiosk home)."""
+    bw = cdp_browser(port, timeout=timeout)
+    try:
+        w = bw.command("Browser.getWindowForTarget",
+                       {"targetId": target_id}, msg_id=1, timeout=timeout)
+        wid = (w.get("result") or {}).get("windowId")
+        if wid is None:
+            raise WsError("no window id for target")
+        bw.command("Browser.setWindowBounds",
+                   {"windowId": wid, "bounds": {"windowState": "fullscreen"}},
+                   msg_id=2, timeout=timeout)
+        return True
+    finally:
+        bw.close()
 
 
 # When the fnOS page calls window.open(url, "_blank", "noopener") to launch an
@@ -347,6 +399,36 @@ FNOS_EXIT_FS_HIJACK = r"""
 FNOS_PAGE_HIJACK = FNOS_OPEN_HIJACK + "\n" + FNOS_EXIT_FS_HIJACK
 
 
+def _inject_fnos_hijack(t, port=9222, timeout=10, force=False):
+    """Inject the fnOS page hijacks into one page target.
+
+    Idempotent by target id: an already-injected target is skipped unless
+    *force* is set. Use force after a navigation replaced the document (e.g.
+    returning to the fnOS home), which drops the Runtime.evaluate injection on
+    the old document.
+    """
+    tid = t.get("id")
+    if not tid:
+        return False
+    if not force and tid in _FNOS_HIJACKED:
+        return False
+    try:
+        ws = WS(t["webSocketDebuggerUrl"], timeout=timeout).connect()
+        try:
+            ws.command("Page.enable", timeout=timeout)
+            ws.command("Page.addScriptToEvaluateOnNewDocument",
+                       {"source": FNOS_PAGE_HIJACK}, timeout=timeout)
+            ws.command("Runtime.evaluate",
+                       {"expression": FNOS_PAGE_HIJACK}, timeout=timeout)
+            _FNOS_HIJACKED.add(tid)
+            return True
+        finally:
+            ws.close()
+    except Exception:
+        # A target can vanish between list and connect (popup closing).
+        return False
+
+
 def fnos_small_popups(port=9222, timeout=10):
     """Install fnOS page hijacks (small popups + fullscreen exit) on every fnOS
     page target, including app windows opened from the home page.
@@ -358,23 +440,7 @@ def fnos_small_popups(port=9222, timeout=10):
     for t in cdp_targets(port):
         if t.get("type") != "page" or FNOS_MARK not in t.get("url", ""):
             continue
-        tid = t.get("id")
-        if not tid or tid in _FNOS_HIJACKED:
-            continue
-        try:
-            ws = WS(t["webSocketDebuggerUrl"], timeout=timeout).connect()
-            try:
-                ws.command("Page.enable", timeout=timeout)
-                ws.command("Page.addScriptToEvaluateOnNewDocument",
-                           {"source": FNOS_PAGE_HIJACK}, timeout=timeout)
-                ws.command("Runtime.evaluate",
-                           {"expression": FNOS_PAGE_HIJACK}, timeout=timeout)
-                _FNOS_HIJACKED.add(tid)
-            finally:
-                ws.close()
-        except Exception:
-            # A target can vanish between list and connect (popup closing).
-            pass
+        _inject_fnos_hijack(t, port, timeout)
     return True
 
 
