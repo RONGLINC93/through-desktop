@@ -302,12 +302,19 @@ WantedBy=multi-user.target
 
 def action_display_on():
     need_root()
+    # 关大屏时音频服务会被停掉。先启动音频私有栈并等待 socket 就绪，
+    # 再应用音频配置——顺序反了会导致 audio_apply 连不上 socket 被吞掉，
+    # 表现为"切换显示输出后音频没跟着切"。
+    run(["systemctl", "start", "through-desktop-audio.service"], check=False)
+    sock = "/run/through-desktop-xdg/pulse/native"
+    for _ in range(40):
+        if os.path.exists(sock):
+            break
+        time.sleep(0.25)
     try:
         action_audio_apply()
     except Exception:
         pass
-    # 关大屏时音频服务会被停掉，这里先确保它起来(幂等)，再开显示层。
-    run(["systemctl", "start", "through-desktop-audio.service"], check=False)
     run(["systemctl", "start", "through-desktop.service"])
     print("display on")
 
