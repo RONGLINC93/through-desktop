@@ -10,9 +10,9 @@
         "type": "text",
         "field": "wizard_drm_card",
         "label": "显示输出设备（DRM 节点）",
-        "initValue": "card0",
+        "initValue": "card2",
         "rules": [
-          { "required": true, "message": "请填写 DRM 设备名，如 card0" }
+          { "required": true, "message": "请填写 DRM 设备名，如 card2" }
         ]
       },
       {

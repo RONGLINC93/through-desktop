@@ -199,7 +199,7 @@ ExecStopPost=/bin/systemctl --no-block start getty@tty1.service
 WantedBy=graphical.target
 """.format(home="/root/through-desktop",
            target=APPDEST,
-           card=cfg.get("drm_card", "card0"), port=port, menu=menu)
+           card=cfg.get("drm_card", "card2"), port=port, menu=menu)
 
 
 def _uid(name):

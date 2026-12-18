@@ -1,7 +1,7 @@
 #!/bin/bash
 # through-desktop kiosk launcher: weston (DRM) + chromium, managed together.
 set -u
-CARD="${DH_CARD:-card0}"
+CARD="${DH_CARD:-card2}"
 PORT="${DH_CDP_PORT:-9222}"
 MENU="${DH_MENU:-http://127.0.0.1:8899/menu}"
 XDG="/run/through-desktop-xdg"

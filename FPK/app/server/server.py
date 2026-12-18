@@ -92,7 +92,7 @@ DEFAULT_CFG = {
     "version": 1,
     "programs": DEFAULT_PROGRAMS,
     "desktop_icons": [],
-    "drm_card": "card0",
+    "drm_card": "card2",
     "cdp_port": CDP_PORT,
     "autostart": False,
     "screen_mode": "desktop",
