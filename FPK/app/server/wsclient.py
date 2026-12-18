@@ -69,6 +69,22 @@ def menu_open_prog(prog, port=9222):
     return menu_eval(expr, port)
 
 
+def menu_desktop_icons(port=9222):
+    """Return the four built-in desktop icons with their running state."""
+    v = menu_eval("typeof desktopSysIcons!=='undefined'?desktopSysIcons():'[]'", port)
+    return json.loads(v) if v else []
+
+
+def menu_open_sys(kind, port=9222):
+    """Open a built-in desktop icon by kind via the menu page."""
+    return menu_eval("openSysIcon(%s); 'ok'" % json.dumps(kind), port)
+
+
+def menu_close_sys(kind, port=9222):
+    """Close a built-in desktop icon by kind via the menu page."""
+    return menu_eval("closeSysIcon(%s); 'ok'" % json.dumps(kind), port)
+
+
 def menu_close_all(port=9222):
     menu_eval("closeAll(); 'ok'", port)
     return True

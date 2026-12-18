@@ -8,7 +8,28 @@
   :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2e38; --fg:#e8eaed; --mut:#9aa0ab; --acc:#4f8cff; --ok:#34c759; --warn:#ff9f0a; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
-  .wrap { max-width:1180px; margin:0 auto; padding:24px 18px 60px; }
+  .app { display:flex; min-height:100vh; }
+  .sidebar { width:212px; flex:none; background:#14171d; border-right:1px solid var(--line);
+    display:flex; flex-direction:column; padding:18px 12px; position:sticky; top:0; height:100vh; }
+  .brand { display:flex; align-items:center; gap:9px; padding:0 8px 18px; font-weight:600; font-size:16px; }
+  .brand .mark { width:30px; height:30px; border-radius:9px; flex:none;
+    background:linear-gradient(135deg,#2563eb,#60a5fa); display:flex; align-items:center; justify-content:center; }
+  .brand .mark svg { width:18px; height:18px; fill:#fff; }
+  .brand small { display:block; font-size:11px; color:var(--mut); font-weight:400; }
+  .nav { display:flex; flex-direction:column; gap:4px; }
+  .nav-item { display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+    background:transparent; color:var(--mut); padding:10px 12px; font-size:13px; font-weight:500; }
+  .nav-item svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor;
+    stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .nav-item:hover { background:#1f2430; color:var(--fg); }
+  .nav-item.on { background:#24314a; color:#9ecbff; box-shadow:inset 3px 0 var(--acc); }
+  .side-foot { margin-top:auto; padding:10px 8px 0; border-top:1px solid var(--line);
+    font-size:12px; color:var(--mut); display:flex; align-items:center; gap:7px; }
+  .main { flex:1; min-width:0; }
+  .main-head { max-width:1180px; margin:0 auto; padding:22px 18px 0; }
+  .page { display:none; }
+  .page.on { display:block; }
+  .wrap { max-width:1180px; margin:0 auto; padding:14px 18px 60px; }
   h1 { font-size:20px; margin:0 0 4px; font-weight:600; }
   .sub { color:var(--mut); font-size:13px; margin-bottom:22px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
@@ -26,8 +47,10 @@
   table { width:100%; border-collapse:collapse; }
   th,td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); font-size:13px; }
   th { color:var(--mut); font-weight:500; font-size:12px; }
-  input,select { background:#11151b; border:1px solid var(--line); color:var(--fg); border-radius:7px; padding:7px 9px; font-size:13px; width:100%; }
+  input,select { background:#11151b; border:1px solid var(--line); color:var(--fg); border-radius:7px; padding:7px 9px; font-size:13px; width:100%; max-width:100%; text-overflow:ellipsis; }
   input.short { width:70px; }
+  .drm-field { flex:1 1 320px; min-width:0; }
+  .drm-field select { width:100%; min-width:0; text-overflow:ellipsis; }
   .prog-edit { display:grid; grid-template-columns:34px 1.4fr 90px 2fr 60px 40px; gap:8px; align-items:center; margin-bottom:8px; }
   .prog-edit label { font-size:11px; color:var(--mut); display:block; margin-bottom:2px; }
   .hint { color:var(--mut); font-size:12px; margin-top:8px; }
@@ -79,6 +102,8 @@
     background:linear-gradient(135deg,#2563eb,#60a5fa); }
   .pv-ic.game { background:linear-gradient(135deg,#7c3aed,#a855f7); }
   .pv-ic.kodi { background:linear-gradient(135deg,#e11d48,#f59e0b); }
+  .pv-ic.has-icon { background:#11151c; }
+  .pv-ic img { width:34px; height:34px; object-fit:contain; }
   .pv-nm { font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .pv-tag { position:absolute; right:5px; top:5px; width:8px; height:8px; border-radius:50%;
     background:var(--ok); box-shadow:0 0 6px var(--ok); }
@@ -104,102 +129,156 @@
   .modal .fld label { display:block; font-size:12px; color:var(--mut); margin-bottom:4px; }
   .modal .acts { display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
   .modal .deltxt { font-size:14px; line-height:1.7; word-break:break-all; }
+  @media (max-width:760px){
+    .app { display:block; }
+    .sidebar { position:sticky; top:0; width:100%; height:auto; flex-direction:row; align-items:center;
+      gap:8px; padding:8px 12px; border-right:0; border-bottom:1px solid var(--line); z-index:20; }
+    .brand { padding:0; flex:none; font-size:14px; }
+    .brand .mark { width:26px; height:26px; }
+    .brand small, .side-foot { display:none; }
+    .nav { flex-direction:row; overflow-x:auto; flex:1; }
+    .nav-item { width:auto; white-space:nowrap; padding:8px 10px; }
+    .nav-item svg { width:16px; height:16px; }
+    .main-head { padding:16px 12px 0; }
+    .wrap { padding:12px 12px 48px; }
+  }
+  @media (max-width:560px){
+    .card { padding:14px; }
+    .drm-field { flex-basis:100%; }
+    .drm-field select { margin-top:6px; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>直通桌面</h1>
-  <div class="sub">把 NAS 上任意程序自定义到大屏显示器 · 版本 <span id="ver">-</span></div>
-
-  <div class="card">
-    <h2>显示状态 <span class="badge"><span class="dot" id="dot"></span><span id="svc">-</span></span>
-      <span class="badge" id="winbadge" style="display:none">已打开 <b id="wincount">0</b> 个程序窗口</span></h2>
-    <div class="row">
-      <button id="btnDeps" class="ghost">安装浏览器/合成器</button>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 21h8M12 18v3" stroke="#fff" stroke-width="2"/></svg></div>
+      <div>直通桌面<small>管理控制台 v<span id="ver">-</span></small></div>
     </div>
-    <div class="hint">首次使用先点「安装浏览器/合成器」（装 chromium + weston，需联网约 150MB）。大屏开关、回到桌面、窗口控制和远程输入已统一放在下方「实时预览」里；显示器会切到 VT7 显示桌面，程序在桌面窗口内打开，点「回到桌面」或按 Esc 可返回。</div>
-    <div class="msg" id="msg1"></div>
-  </div>
-
-  <div class="card">
-    <h2>实时预览</h2>
-    <div class="pv-grid">
-      <div>
-        <div class="row" style="margin-bottom:10px">
-          <button id="pvRefresh" class="ghost sm">立即刷新</button>
-          <span class="hint" style="margin:0">点击画面可远程点击大屏；点一下画面后可用键盘输入。</span>
+    <nav class="nav">
+      <button class="nav-item on" data-page="preview" title="实时预览">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>实时预览
+      </button>
+      <button class="nav-item" data-page="programs" title="程序列表">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>程序列表
+      </button>
+      <button class="nav-item" data-page="status" title="显示状态">
+        <svg viewBox="0 0 24 24"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>显示状态
+      </button>
+      <button class="nav-item" data-page="display" title="显示输出">
+        <svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M7 8h10v3a5 5 0 0 1-10 0zM12 16v6"/></svg>显示输出
+      </button>
+      <button class="nav-item" data-page="audio" title="声音输出">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg>声音输出
+      </button>
+    </nav>
+    <div class="side-foot"><span class="dot" id="sideDot"></span><span id="sideSvc">-</span></div>
+  </aside>
+  <main class="main">
+    <div class="main-head"><h1 id="pageTitle">实时预览</h1><div class="sub" id="pageSub">把 NAS 上任意程序自定义到大屏显示器</div></div>
+    <div class="wrap">
+      <section class="page on" data-page="preview">
+        <div class="card">
+          <h2>实时预览</h2>
+          <div class="pv-grid">
+            <div>
+              <div class="row" style="margin-bottom:10px">
+                <button id="pvRefresh" class="ghost sm">立即刷新</button>
+                <span class="hint" style="margin:0">点击画面可远程点击大屏；点一下画面后可用键盘输入。</span>
+              </div>
+              <div class="pv-screen" id="pvScreenBox">
+                <img id="pvScreen" tabindex="0" alt="大屏实时预览（点击可远程操作）" style="display:none">
+                <div class="pv-ph" id="pvPh">正在连接大屏…</div>
+                <div class="pv-live"><span class="dot"></span>LIVE</div>
+                <div class="pv-caption" id="pvCaption">桌面</div>
+                <button class="pv-fsbtn" id="pvFull" title="全屏预览">全屏</button>
+              </div>
+              <div class="row" style="margin-top:10px">
+                <span style="font-size:12px;color:var(--mut)">大屏控制：</span>
+                <button id="pvHome" class="ghost sm">回到桌面</button>
+                <button id="pvDisplay" class="ghost sm">打开大屏</button>
+                <button id="pvCloseDisplay" class="ghost sm">关闭大屏</button>
+                <button id="pvWinMax" class="ghost sm" disabled>最大化</button>
+                <button id="pvWinRestore" class="ghost sm" disabled>还原</button>
+                <button id="pvWinMin" class="ghost sm" disabled>最小化</button>
+              </div>
+              <div class="msg" id="pvMsg"></div>
+            </div>
+            <div style="border-top:1px solid var(--line); padding-top:14px">
+              <div class="row" style="justify-content:space-between">
+                <span style="font-weight:600">程序控制</span>
+                <span class="hint" style="margin:0" id="pvMeta">运行中 0 · 程序 0</span>
+              </div>
+              <div class="pv-apps" id="pvApps" style="margin-top:10px"></div>
+              <div class="hint">绿色边框=已在大屏打开；点图标启动，点右下角 × 关闭。桌面四个图标（此电脑/应用/浏览器/飞牛web）也可在此控制。</div>
+            </div>
+          </div>
         </div>
-        <div class="pv-screen" id="pvScreenBox">
-          <img id="pvScreen" tabindex="0" alt="大屏实时预览（点击可远程操作）" style="display:none">
-          <div class="pv-ph" id="pvPh">正在连接大屏…</div>
-          <div class="pv-live"><span class="dot"></span>LIVE</div>
-          <div class="pv-caption" id="pvCaption">桌面</div>
-          <button class="pv-fsbtn" id="pvFull" title="全屏预览">全屏</button>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <span style="font-size:12px;color:var(--mut)">大屏控制：</span>
-          <button id="pvHome" class="ghost sm">回到桌面</button>
-          <button id="pvDisplay" class="ghost sm">打开大屏</button>
-          <button id="pvCloseDisplay" class="ghost sm">关闭大屏</button>
-          <button id="pvWinMax" class="ghost sm" disabled>最大化</button>
-          <button id="pvWinRestore" class="ghost sm" disabled>还原</button>
-          <button id="pvWinMin" class="ghost sm" disabled>最小化</button>
-        </div>
-        <div class="msg" id="pvMsg"></div>
-      </div>
-      <div style="border-top:1px solid var(--line); padding-top:14px">
-        <div class="row" style="justify-content:space-between">
-          <span style="font-weight:600">程序控制</span>
-          <span class="hint" style="margin:0" id="pvMeta">运行中 0 · 程序 0</span>
-        </div>
-        <div class="pv-apps" id="pvApps" style="margin-top:10px"></div>
-        <div class="hint">绿色边框=窗口已在大屏打开；点图标启动，点右下角 × 关闭单个窗口。</div>
-      </div>
-    </div>
-  </div>
+      </section>
 
-  <div class="card">
-    <h2>程序列表 <button id="btnAdd" class="ghost" style="padding:5px 11px">+ 添加</button></h2>
-    <div class="prog-edit" style="color:var(--mut);font-size:11px">
-      <span>图标</span><span>名称</span><span>类型</span><span>目标（网址或命令）</span><span>启用</span><span></span>
-    </div>
-    <div id="progs"></div>
-    <div class="hint">网页类型填完整网址（如 <code>http://127.0.0.1:8789/</code>）；原生类型填 <code>kodi</code> 或一条命令。保存后大屏菜单自动更新。点「+ 添加」可手动填写或从飞牛应用中心扫描快速添加。</div>
-    <div class="row" style="margin-top:12px">
-      <button id="btnSave">保存程序列表</button>
-      <label style="display:flex;align-items:center;gap:6px;color:var(--mut)"><input type="checkbox" id="autostart" style="width:auto"> 开机自动打开大屏</label>
-    </div>
-    <div class="msg" id="msg2"></div>
-  </div>
+      <section class="page" data-page="programs">
+        <div class="card">
+          <h2>程序列表 <button id="btnAdd" class="ghost" style="padding:5px 11px">+ 添加</button></h2>
+          <div class="prog-edit" style="color:var(--mut);font-size:11px">
+            <span>图标</span><span>名称</span><span>类型</span><span>目标（网址或命令）</span><span>启用</span><span></span>
+          </div>
+          <div id="progs"></div>
+          <div class="hint">网页类型填完整网址（如 <code>http://127.0.0.1:8789/</code>）；原生类型填 <code>kodi</code> 或一条命令。保存后大屏菜单自动更新。点「+ 添加」可手动填写或从飞牛应用中心扫描快速添加。</div>
+          <div class="row" style="margin-top:12px">
+            <button id="btnSave">保存程序列表</button>
+            <label style="display:flex;align-items:center;gap:6px;color:var(--mut)"><input type="checkbox" id="autostart" style="width:auto"> 开机自动打开大屏</label>
+          </div>
+          <div class="msg" id="msg2"></div>
+        </div>
+      </section>
 
-  <div class="card">
-    <h2>显示输出</h2>
-    <div class="row">
-      <label style="width:auto">显卡 / DRM 设备 <select id="drm" style="width:auto;min-width:280px"></select></label>
-      <button id="btnDrmRefresh" class="ghost">刷新显卡</button>
-      <span class="hint" style="margin:0">自动列出显卡和接口状态，选「已连接」的那一项即可</span>
-    </div>
-  </div>
+      <section class="page" data-page="status">
+        <div class="card">
+          <h2>显示状态 <span class="badge"><span class="dot" id="dot"></span><span id="svc">-</span></span>
+            <span class="badge" id="winbadge" style="display:none">已打开 <b id="wincount">0</b> 个程序窗口</span></h2>
+          <div class="row">
+            <button id="btnDeps" class="ghost">安装浏览器/合成器</button>
+          </div>
+          <div class="hint">首次使用先点「安装浏览器/合成器」（装 chromium + weston，需联网约 150MB）。大屏开关、回到桌面、窗口控制和远程输入已统一放在「实时预览」里；显示器会切到 VT7 显示桌面，程序在桌面窗口内打开，点「回到桌面」或按 Esc 可返回。</div>
+          <div class="msg" id="msg1"></div>
+        </div>
+      </section>
 
-  <div class="card">
-    <h2>声音输出</h2>
-    <div class="row">
-      <label style="width:240px">声卡输出配置 <select id="audioProfile"></select></label>
-      <label style="width:240px">默认输出 <select id="audioSink"></select></label>
-      <button id="btnAudioRefresh" class="ghost">刷新设备</button>
+      <section class="page" data-page="display">
+        <div class="card">
+          <h2>显示输出</h2>
+          <div class="row">
+            <label class="drm-field">显卡 / DRM 设备 <select id="drm"></select></label>
+            <button id="btnDrmRefresh" class="ghost">刷新显卡</button>
+            <span class="hint" style="margin:0">自动列出显卡和接口状态，选「已连接」的那一项即可</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" data-page="audio">
+        <div class="card">
+          <h2>声音输出</h2>
+          <div class="row">
+            <label style="width:240px">声卡输出配置 <select id="audioProfile"></select></label>
+            <label style="width:240px">默认输出 <select id="audioSink"></select></label>
+            <button id="btnAudioRefresh" class="ghost">刷新设备</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label style="width:auto;flex:1;display:flex;align-items:center;color:var(--mut)">音量
+              <input id="audioVolume" type="range" min="0" max="100" style="width:auto;flex:1;margin:0 8px">
+              <span id="audioVolText" style="color:var(--fg)">-</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;color:var(--mut);width:auto">
+              <input type="checkbox" id="audioMute" style="width:auto"> 静音
+            </label>
+          </div>
+          <div class="hint" id="audioHint">选择 HDMI 或模拟输出后立即生效，并随大屏启动自动恢复。显示「未检测到」的档案表示系统当前未发现对应接口，接好线后点「刷新设备」。</div>
+          <div class="msg" id="msg3"></div>
+        </div>
+      </section>
     </div>
-    <div class="row" style="margin-top:10px">
-      <label style="width:auto;flex:1;display:flex;align-items:center;color:var(--mut)">音量
-        <input id="audioVolume" type="range" min="0" max="100" style="width:auto;flex:1;margin:0 8px">
-        <span id="audioVolText" style="color:var(--fg)">-</span>
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;color:var(--mut);width:auto">
-        <input type="checkbox" id="audioMute" style="width:auto"> 静音
-      </label>
-    </div>
-    <div class="hint" id="audioHint">选择 HDMI 或模拟输出后立即生效，并随大屏启动自动恢复。显示「未检测到」的档案表示系统当前未发现对应接口，接好线后点「刷新设备」。</div>
-    <div class="msg" id="msg3"></div>
-  </div>
+  </main>
 </div>
 
 <!-- 添加程序 模态框 -->
@@ -260,6 +339,33 @@ function toast(el, s){ el.textContent = s; if(s) setTimeout(()=>{ if(el.textCont
 // so API calls must carry that prefix (same convention as kodi-passthrough).
 const BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
 
+// ---- 左侧菜单：按区块切换设置，不刷新页面 ----
+const PAGES = {
+  preview:  {title:'实时预览', sub:'点击画面可远程操作大屏；程序控制可直接打开或关闭程序与桌面图标。'},
+  programs: {title:'程序列表', sub:'自定义大屏菜单里的程序，或从飞牛应用中心扫描快速添加。'},
+  status:   {title:'显示状态', sub:'安装依赖、查看大屏服务与窗口状态。'},
+  display:  {title:'显示输出', sub:'选择已连接的显卡接口作为大屏输出。'},
+  audio:    {title:'声音输出', sub:'选择 HDMI 或模拟输出，并调整音量。'}
+};
+function switchPage(name){
+  const m = PAGES[name] || PAGES.preview;
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('on', b.dataset.page === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.dataset.page === name));
+  $('pageTitle').textContent = m.title;
+  $('pageSub').textContent = m.sub;
+  const img = $('pvScreen'), box = $('pvScreenBox');
+  if(name === 'preview'){
+    pvStartStream();
+  }else{
+    if(box.classList.contains('fullscreen')){ box.classList.remove('fullscreen'); $('pvFull').textContent = '全屏'; }
+    img.removeAttribute('src');
+    img.style.display = 'none';
+    $('pvPh').textContent = '预览已暂停，切回「实时预览」继续';
+    $('pvPh').style.display = 'block';
+  }
+}
+document.querySelectorAll('.nav-item').forEach(b => b.onclick = () => switchPage(b.dataset.page));
+
 async function api(path, body){
   const opt = body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {};
   const r = await fetch(BASE + path, opt);
@@ -272,6 +378,8 @@ function applyStatus(s){
   const active = s.display && s.display.service === 'active';
   $('svc').textContent = active ? (s.display.cdp_ready ? '运行中 · 菜单就绪' : '运行中 · 浏览器启动中') : '已关闭';
   $('dot').className = 'dot ' + (active ? 'on' : 'off');
+  $('sideDot').className = 'dot ' + (active ? 'on' : 'off');
+  $('sideSvc').textContent = active ? '大屏运行中' : '大屏已关闭';
   const wins = s.windows || [];
   $('winbadge').style.display = wins.length ? 'inline-flex' : 'none';
   $('wincount').textContent = wins.length;
@@ -424,8 +532,8 @@ $('btnAdd').onclick = () => {
   // 重置扫描区：清空结果、收起列表
   $('scanList').innerHTML=''; $('scanList').classList.remove('on');
   $('scanLead').textContent='扫描后勾选应用，一键加入程序列表';
-  switchTab('custom');  // 每次打开默认「自定义」
-  openMask('addMask'); $('mfName').focus();
+  switchTab('installed');  // 每次打开默认「已安装」
+  openMask('addMask');
 };
 $('mfCancel').onclick = () => closeMask('addMask');
 $('installedCancel').onclick = () => closeMask('addMask');
@@ -554,7 +662,7 @@ $('btnSave').onclick = () => saveAll();
 $('btnDeps').onclick = async () => { toast($('msg1'),'正在安装 chromium + weston，请稍候（约 1-3 分钟）…'); const r=await api('/api/install-deps',{}); toast($('msg1'), r.ok?'依赖已就绪':'安装失败: '+(r.err||r.out||'')); };
 // ---- 实时预览（已从独立预览页移入设置页）----
 const PV_BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
-let pvProgs=[], pvWindows=[], pvShotVw=0, pvShotVh=0;
+let pvProgs=[], pvDesktop=[], pvWindows=[], pvShotVw=0, pvShotVh=0;
 function pvToast(s){ toast($('pvMsg'), s); }
 function pvNormTarget(u){
   let s=String(u||'').trim();
@@ -567,6 +675,8 @@ function pvSameTarget(a,b){
   return !!x && x===y;
 }
 function pvIsRun(p){
+  // Desktop built-in icons report their own running state from the menu page.
+  if(p && p.type==='sys' && typeof p.run==='boolean') return p.run;
   return pvWindows.some(w=>{
     if(!w) return false;
     if(w.embedded) return !!p.id && w.id===p.id;
@@ -580,6 +690,7 @@ function pvClass(p){
   return '';
 }
 function pvGlyph(p){
+  if(p && p.glyph) return p.glyph;
   const c=pvClass(p);
   if(c==='game') return '🎮';
   if(c==='kodi') return '▶️';
@@ -592,15 +703,21 @@ function pvShortUrl(u){
 }
 function pvRenderApps(){
   const box=$('pvApps'); box.innerHTML='';
-  if(!pvProgs.length){ box.innerHTML='<div class="hint" style="grid-column:1/-1">还没有程序，请先在下方程序列表添加。</div>'; return }
-  pvProgs.forEach(p=>{
+  const all=(pvDesktop||[]).concat(pvProgs||[]);
+  if(!all.length){ box.innerHTML='<div class="hint" style="grid-column:1/-1">还没有程序，请先在下方程序列表添加。</div>'; return }
+  all.forEach(p=>{
     const run=pvIsRun(p);
     const el=document.createElement('div');
+    const g=pvGlyph(p)||'';
+    const asImg=/^(data:|icons\/|\/|https?:)/.test(g);
+    const icon=asImg
+      ? '<img src="'+esc(/^(data:|https?:|\/)/.test(g)?g:PV_BASE+'/'+g)+'">'
+      : esc(g);
     el.className='pv-app'+(run?' run':'');
     el.innerHTML=(run?'<span class="pv-tag"></span>':'')+
-      '<div class="pv-ic">'+pvGlyph(p)+'</div><div class="pv-nm">'+esc(p.name||'程序')+'</div>'+
+      '<div class="pv-ic'+(asImg?' has-icon':'')+'">'+icon+'</div><div class="pv-nm">'+esc(p.name||'程序')+'</div>'+
       (run?'<button class="pv-close" title="关闭窗口">×</button>':'');
-    el.querySelector('.pv-ic').className='pv-ic '+pvClass(p);
+    el.querySelector('.pv-ic').className='pv-ic '+pvClass(p)+(asImg?' has-icon':'');
     el.onclick=e=>{
       if(e.target.classList.contains('pv-close')){ e.stopPropagation(); pvCloseOne(p); return }
       pvLaunch(p);
@@ -610,13 +727,14 @@ function pvRenderApps(){
 }
 function pvApplyStatus(s){
   pvProgs = s.programs || [];
+  pvDesktop = s.desktop_icons || [];
   pvWindows = s.windows || [];
   const active = s.display && s.display.service === 'active';
   $('pvDisplay').disabled = active;
   $('pvCloseDisplay').disabled = !active;
   ['pvWinMax','pvWinRestore','pvWinMin'].forEach(id=>{ $(id).disabled = !pvWindows.length });
   $('pvCaption').textContent = pvWindows.length ? ('程序窗口 · ' + pvShortUrl(pvWindows[0].url)) : '桌面';
-  $('pvMeta').textContent = '运行中 ' + pvWindows.length + ' · 程序 ' + pvProgs.length;
+  $('pvMeta').textContent = '运行中 ' + pvWindows.length + ' · 入口 ' + (pvProgs.length + pvDesktop.length);
   pvRenderApps();
 }
 async function pvLoadShotMeta(){
@@ -671,7 +789,11 @@ $('pvScreen').addEventListener('keydown', e=>{
     pvSendInput({type:'key',key:e.key,code:e.code,text:e.key.length===1?e.key:''});
   }
 });
-$('pvScreen').onerror=()=>{ $('pvPh').style.display='block'; setTimeout(pvStartStream,2000) };
+$('pvScreen').onerror=()=>{
+  if(!$('pvScreen').closest('.page').classList.contains('on')) return;  // 不在预览页时不重连
+  $('pvPh').textContent = '正在连接大屏…';
+  $('pvPh').style.display='block'; setTimeout(pvStartStream,2000)
+};
 $('pvFull').onclick = e => {
   e.stopPropagation();
   const box = $('pvScreenBox'), on = !box.classList.contains('fullscreen');
@@ -694,7 +816,7 @@ refreshDrm();
 refresh();
 refreshAudio();
 pvLoadShotMeta();
-pvStartStream();
+switchPage('preview');
 // 统一状态轮询：一次请求同时刷新顶部状态与预览，不再重建程序列表（避免冲掉未保存的编辑）。
 setInterval(refreshStatus, 4000);
 </script>

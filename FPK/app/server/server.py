@@ -18,6 +18,7 @@ import threading
 import time
 import traceback
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -34,6 +35,38 @@ CDP_PORT = 9222
 MENU_URL = "http://127.0.0.1:8899/menu"
 MAX_BODY = 4 * 1024 * 1024
 
+# Taskbar weather widget: Open-Meteo (no API key), cached for 10 minutes.
+# Change these constants if the device is moved to another city.
+WEATHER_LAT = 23.1317
+WEATHER_LON = 113.266
+WEATHER_CITY = "广州"
+WEATHER_TTL = 600
+WEATHER_CACHE = {"ts": 0.0, "data": None}
+WEATHER_LOCK = threading.Lock()
+
+# Fallback city list for the location picker when geocoding is unavailable.
+COMMON_PLACES = {
+    "广州": ("Guangzhou", 23.1317, 113.266, "广东"),
+    "北京": ("Beijing", 39.9075, 116.39723, "北京"),
+    "上海": ("Shanghai", 31.22222, 121.45806, "上海"),
+    "深圳": ("Shenzhen", 22.54554, 114.0683, "广东"),
+    "杭州": ("Hangzhou", 30.27415, 120.15507, "浙江"),
+    "成都": ("Chengdu", 30.57227, 104.0668, "四川"),
+    "重庆": ("Chongqing", 29.56301, 106.55156, "重庆"),
+    "武汉": ("Wuhan", 30.59276, 114.30525, "湖北"),
+    "南京": ("Nanjing", 32.06025, 118.79687, "江苏"),
+    "西安": ("Xian", 34.34127, 108.9398, "陕西"),
+    "天津": ("Tianjin", 39.34336, 117.36155, "天津"),
+    "苏州": ("Suzhou", 31.29889, 120.58531, "江苏"),
+    "长沙": ("Changsha", 28.22841, 112.93881, "湖南"),
+    "郑州": ("Zhengzhou", 34.7466, 113.62537, "河南"),
+    "青岛": ("Qingdao", 36.06709, 120.38263, "山东"),
+    "厦门": ("Xiamen", 24.47984, 118.08948, "福建"),
+    "昆明": ("Kunming", 25.03889, 102.71828, "云南"),
+    "香港": ("Hong Kong", 22.3193, 114.1694, "中国香港"),
+    "台北": ("Taipei", 25.033, 121.5654, "中国台湾"),
+}
+
 # MJPEG live stream: one capture loop feeds every preview client.
 STREAM_FPS = 8
 STREAM_FRAME = None
@@ -47,6 +80,7 @@ DEFAULT_PROGRAMS = []
 DEFAULT_CFG = {
     "version": 1,
     "programs": DEFAULT_PROGRAMS,
+    "desktop_icons": [],
     "drm_card": "card1",
     "cdp_port": CDP_PORT,
     "autostart": False,
@@ -54,6 +88,7 @@ DEFAULT_CFG = {
     "audio_card": "",
     "audio_profile": "",
     "audio_sink": "",
+    "weather": {"lat": WEATHER_LAT, "lon": WEATHER_LON, "city": WEATHER_CITY},
 }
 
 
@@ -131,10 +166,30 @@ def api_status():
         windows = [{"id": t.get("id"), "title": t.get("title", ""), "url": t.get("url", "")}
                    for t in tabs
                    if t.get("type") == "page" and not wsclient.is_ui_window(t.get("url", ""))]
+    # Four built-in desktop icons (此电脑/应用/浏览器/飞牛web) are also
+    # controllable from the management page's program-control grid.
+    desktop_icons = []
+    try:
+        desktop_icons = wsclient.menu_desktop_icons(cfg.get("cdp_port", CDP_PORT))
+    except Exception:
+        pass
+    if not desktop_icons:
+        # Fallback when the desktop page hasn't reloaded the new static file yet.
+        desktop_icons = [
+            {"kind": k, "name": n, "glyph": g,
+             "id": "@sys:" + k, "type": "sys", "target": "", "run": False}
+            for k, n, g in (
+                ("computer", "此电脑", "icons/computer.svg"),
+                ("apps", "应用", "icons/apps.svg"),
+                ("browser", "浏览器", "icons/browser.svg"),
+                ("fnos", "飞牛web", "icons/fnos.png"),
+            )
+        ]
     return {
         "ok": True,
         "display": {"service": active, "cdp_ready": cdp_ready},
         "programs": cfg.get("programs", []),
+        "desktop_icons": desktop_icons,
         "current": cfg.get("current"),
         "windows": windows,
         "config": cfg,
@@ -181,13 +236,32 @@ def api_programs_set(payload):
                       "icon": str(p.get("icon") or "▣")[:4],
                       "enabled": bool(p.get("enabled", True))})
     cfg["programs"] = clean
+    # Desktop shortcuts are snapshots of a program, independent of the
+    # program list, so removing a program does not silently drop its icon.
+    if "desktop_icons" in payload:
+        icons = payload.get("desktop_icons")
+        if isinstance(icons, list):
+            clean_icons = []
+            for d in icons:
+                if not isinstance(d, dict):
+                    continue
+                did = str(d.get("id") or "").strip()
+                dname = str(d.get("name") or "").strip()
+                dtarget = str(d.get("target") or "").strip()
+                if not did or not dname or not dtarget:
+                    continue
+                clean_icons.append({"id": did, "name": dname,
+                                    "type": d.get("type") if d.get("type") in ("web", "native") else "web",
+                                    "target": dtarget,
+                                    "icon": str(d.get("icon") or "▣")[:4]})
+            cfg["desktop_icons"] = clean_icons
     if payload.get("drm_card"):
         cfg["drm_card"] = str(payload["drm_card"])[:16]
     if "autostart" in payload:
         cfg["autostart"] = bool(payload["autostart"])
     save_cfg(cfg)
     sudo("write-unit")
-    return {"ok": True, "programs": clean}
+    return {"ok": True, "programs": clean, "desktop_icons": cfg.get("desktop_icons", [])}
 
 
 def find_program(pid):
@@ -200,6 +274,20 @@ def find_program(pid):
 def api_launch(payload):
     """Launch a program onto the display."""
     pid = payload.get("id")
+    # Built-in desktop icon (id prefixed "@sys:") — open via the menu page.
+    if isinstance(pid, str) and pid.startswith("@sys:"):
+        kind = pid.split(":", 1)[1]
+        cfg = load_cfg()
+        if service_active() != "active":
+            r = sudo("display-on")
+            if not r.get("ok"):
+                return r
+            time.sleep(4)
+        try:
+            wsclient.menu_open_sys(kind, cfg.get("cdp_port", CDP_PORT))
+            return {"ok": True, "launched": kind}
+        except Exception as e:
+            return {"ok": False, "error": "desktop icon open failed: %s" % e}
     prog = find_program(pid)
     if not prog:
         return {"ok": False, "error": "unknown program"}
@@ -276,6 +364,14 @@ def api_close_window(payload):
     """Close a single program window identified by its id or target url."""
     cfg = load_cfg()
     pid = str(payload.get("id") or "").strip()
+    # Built-in desktop icon (id prefixed "@sys:") — close via the menu page.
+    if pid.startswith("@sys:"):
+        kind = pid.split(":", 1)[1]
+        try:
+            wsclient.menu_close_sys(kind, cfg.get("cdp_port", CDP_PORT))
+            return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "error": "desktop icon close failed: %s" % e}
     url = str(payload.get("url") or "").strip()
     match = pid or url
     port = cfg.get("cdp_port", CDP_PORT)
@@ -465,6 +561,155 @@ def api_drm():
     return {"ok": True, "cards": cards}
 
 
+def weather_location():
+    """Return configured weather location, falling back to the compiled default."""
+    cfg = load_cfg()
+    w = cfg.get("weather") or {}
+    try:
+        lat = float(w.get("lat"))
+        lon = float(w.get("lon"))
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("out of range")
+    except Exception:
+        lat, lon = WEATHER_LAT, WEATHER_LON
+    city = str(w.get("city") or "").strip() or WEATHER_CITY
+    return lat, lon, city
+
+
+def api_weather_search(q):
+    """Search place names via Open-Meteo geocoding, with a local fallback list."""
+    q = (q or "").strip()
+    if not q:
+        return {"ok": True, "results": []}
+    results = []
+    try:
+        url = ("https://geocoding-api.open-meteo.com/v1/search"
+               "?name=%s&count=8&language=zh&format=json" % urllib.parse.quote(q))
+        req = urllib.request.Request(url, headers={"User-Agent": "ThroughDesktop/1.0"})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        for r in payload.get("results") or []:
+            results.append({
+                "name": r.get("name") or "",
+                "lat": r.get("latitude"),
+                "lon": r.get("longitude"),
+                "region": " ".join(x for x in (r.get("admin1"), r.get("country")) if x),
+            })
+    except Exception:
+        pass
+    if not results:
+        low = q.lower()
+        for name, (en, lat, lon, region) in COMMON_PLACES.items():
+            if low in name.lower() or low in en.lower() or name.lower() in low or en.lower() in low:
+                results.append({"name": name, "lat": lat, "lon": lon, "region": region})
+    return {"ok": True, "results": results[:8]}
+
+
+def api_weather_location_set(payload):
+    """Persist the selected weather location and invalidate the weather cache."""
+    global WEATHER_CACHE
+    try:
+        lat = float(payload.get("lat"))
+        lon = float(payload.get("lon"))
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("坐标超出范围")
+    except Exception:
+        return {"ok": False, "error": "经纬度无效"}
+    city = str(payload.get("city") or "").strip()
+    if not city:
+        city = "%.4f, %.4f" % (lat, lon)
+    cfg = load_cfg()
+    cfg["weather"] = {"lat": lat, "lon": lon, "city": city}
+    save_cfg(cfg)
+    # No manual cache clear: api_weather() keys its cache by lat/lon/city,
+    # so switching back to a recent location still works if the network is down.
+    return {"ok": True, "location": cfg["weather"]}
+
+
+def api_weather():
+    """Current weather for the taskbar widget, cached to avoid rate limits."""
+    global WEATHER_CACHE
+    now = time.time()
+    lat, lon, city = weather_location()
+    with WEATHER_LOCK:
+        cached = WEATHER_CACHE["data"]
+        if (cached and cached.get("v") == 2
+                and cached.get("lat") == lat and cached.get("lon") == lon
+                and cached.get("city") == city
+                and now - WEATHER_CACHE["ts"] < WEATHER_TTL):
+            return cached
+    try:
+        url = ("https://api.open-meteo.com/v1/forecast"
+               "?latitude=%s&longitude=%s"
+               "&current=temperature_2m,relative_humidity_2m,apparent_temperature,"
+               "is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m"
+               "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,"
+               "precipitation_probability_max,wind_speed_10m_max"
+               "&forecast_days=4&timezone=auto"
+               % (lat, lon))
+        req = urllib.request.Request(url, headers={"User-Agent": "ThroughDesktop/1.0"})
+        raw = None
+        last_error = None
+        for _ in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=6) as resp:
+                    raw = json.loads(resp.read().decode("utf-8"))
+                break
+            except Exception as e:
+                last_error = e
+        if raw is None:
+            raise last_error
+        cur = raw.get("current") or {}
+        daily = raw.get("daily") or {}
+        days = []
+        for i, date in enumerate(daily.get("time") or []):
+            def at(key):
+                arr = daily.get(key) or []
+                return arr[i] if i < len(arr) else None
+            days.append({
+                "date": date,
+                "code": at("weather_code"),
+                "max": at("temperature_2m_max"),
+                "min": at("temperature_2m_min"),
+                "sunrise": at("sunrise"),
+                "sunset": at("sunset"),
+                "pop": at("precipitation_probability_max"),
+                "wind": at("wind_speed_10m_max"),
+            })
+        data = {
+            "v": 2,
+            "ok": True,
+            "city": city,
+            "lat": lat,
+            "lon": lon,
+            "temperature": cur.get("temperature_2m"),
+            "code": cur.get("weather_code"),
+            "time": cur.get("time") or "",
+            "current": {
+                "temperature": cur.get("temperature_2m"),
+                "apparent": cur.get("apparent_temperature"),
+                "humidity": cur.get("relative_humidity_2m"),
+                "precipitation": cur.get("precipitation"),
+                "code": cur.get("weather_code"),
+                "is_day": cur.get("is_day"),
+                "wind_speed": cur.get("wind_speed_10m"),
+                "wind_dir": cur.get("wind_direction_10m"),
+                "time": cur.get("time") or "",
+            },
+            "daily": days,
+            "updated": int(now),
+        }
+        with WEATHER_LOCK:
+            WEATHER_CACHE = {"ts": now, "data": data}
+        return data
+    except Exception as e:
+        with WEATHER_LOCK:
+            stale = WEATHER_CACHE["data"]
+        if stale:
+            return stale
+        return {"ok": False, "error": str(e)}
+
+
 def stream_capture_loop():
     """Push screencast frames while a preview client is connected."""
     global STREAM_FRAME, STREAM_GEN
@@ -608,6 +853,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, api_audio())
             if path == "/api/drm":
                 return self._send(200, api_drm())
+            if path == "/api/weather":
+                return self._send(200, api_weather())
+            if path == "/api/weather/search":
+                return self._send(200, api_weather_search((q.get("q") or [""])[0]))
+            if path.startswith("/api/weather/"):
+                return self._send(404, {"ok": False, "error": "unknown api"})
             if path == "/api/stream":
                 return self._stream()
             if path == "/api/status":
@@ -641,6 +892,8 @@ class Handler(BaseHTTPRequestHandler):
                 payload = {}
             if path == "/api/programs":
                 return self._send(200, api_programs_set(payload))
+            if path == "/api/weather/location":
+                return self._send(200, api_weather_location_set(payload))
             if path == "/api/launch":
                 return self._send(200, api_launch(payload))
             if path == "/api/home":

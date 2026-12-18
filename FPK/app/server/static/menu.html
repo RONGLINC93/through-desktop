@@ -33,7 +33,68 @@
   .dicon:focus-visible{outline:1px solid #fff;outline-offset:-2px}
   .dicon .ic{width:46px;height:46px;display:flex;align-items:center;justify-content:center}
   .dicon .ic svg{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .dicon .ic img{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
   .dicon .lb{font-size:12px;line-height:1.25;text-align:center;max-width:84px}
+  .dicon.flash{animation:diconFlash .7s ease}
+  @keyframes diconFlash{0%,100%{background:transparent}30%{background:rgba(74,222,128,.35)}}
+
+  /* --- context menu (right click a program in Start) --- */
+  .ctxmenu{position:fixed;z-index:60;min-width:170px;padding:6px;display:none;
+    background:rgba(32,35,42,.96);border:1px solid rgba(255,255,255,.14);border-radius:10px;
+    box-shadow:0 16px 44px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+  .ctxmenu.open{display:block}
+  .ctxmenu .ci{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:6px;
+    font-size:13px;color:#e8edf5;cursor:pointer;user-select:none;white-space:nowrap}
+  .ctxmenu .ci:hover{background:rgba(59,130,246,.28)}
+  .ctxmenu .ci.danger:hover{background:rgba(220,38,38,.3);color:#fecaca}
+  .ctxmenu .ci svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;
+    stroke-linecap:round;stroke-linejoin:round}
+  .ctxmenu .sep{height:1px;background:rgba(255,255,255,.1);margin:5px 4px}
+
+  /* --- modal (confirm / properties) --- */
+  .mmask{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.5)}
+  .mmask.open{display:flex}
+  .mbox{width:min(420px,92vw);background:#202329;border:1px solid rgba(255,255,255,.14);
+    border-radius:14px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.6);color:var(--fg)}
+  .mbox h3{margin:0 0 12px;font-size:17px}
+  .mbox .mdesc{font-size:13px;color:#c7cedb;line-height:1.6;margin-bottom:18px;word-break:break-all}
+  .mbox .kv{display:grid;grid-template-columns:70px 1fr;gap:8px 12px;font-size:13px;margin-bottom:18px}
+  .mbox .kv b{color:#93a0b5;font-weight:500}
+  .mbox .kv span{color:#e8edf5;word-break:break-all}
+  .mbox .mact{display:flex;justify-content:flex-end;gap:10px}
+  .mbox button{padding:8px 16px;border-radius:7px;border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.08);color:var(--fg);font-size:13px;cursor:pointer}
+  .mbox button:hover{background:rgba(255,255,255,.14)}
+  .mbox button.primary{background:var(--acc);border-color:var(--acc)}
+  .mbox button.danger{background:#dc2626;border-color:#dc2626;color:#fff}
+  .mbox.wide{width:min(520px,92vw)}
+  .loc-row{display:flex;gap:8px;margin-bottom:10px}
+  .loc-row input{flex:1;min-width:0;background:#11151b;border:1px solid rgba(255,255,255,.14);
+    color:var(--fg);border-radius:7px;padding:8px 10px;font-size:13px}
+  .loc-results{max-height:190px;overflow:auto;margin-bottom:12px;border:1px solid rgba(255,255,255,.12);border-radius:8px}
+  .loc-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;
+    font-size:13px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06)}
+  .loc-item:last-child{border-bottom:0}
+  .loc-item:hover{background:rgba(255,255,255,.08)}
+  .loc-item small{color:var(--mut);font-size:11px}
+  .loc-manual{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .loc-manual label,.loc-city{display:block;font-size:11px;color:var(--mut)}
+  .loc-manual input,.loc-city input{width:100%;margin-top:4px;background:#11151b;
+    border:1px solid rgba(255,255,255,.14);color:var(--fg);border-radius:7px;padding:8px 10px;font-size:13px}
+  .loc-tip{font-size:11px;color:var(--mut);margin-top:10px;min-height:16px}
+  .tp-set{margin-left:auto;padding:3px 8px;border:0;border-radius:6px;background:rgba(255,255,255,.08);
+    color:var(--fg);font-size:11px;cursor:pointer}
+  .tp-set:hover{background:rgba(255,255,255,.16)}
+  /* weather panel inline settings view */
+  .wx-subview.hidden{display:none}
+  #wxSetView .set-desc{font-size:12px;color:#c7cedb;line-height:1.5;margin-bottom:12px}
+  #wxSetView .loc-results{max-height:150px}
+  #wxSetView button{padding:7px 14px;border-radius:7px;border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.08);color:var(--fg);font-size:12px;cursor:pointer}
+  #wxSetView button:hover{background:rgba(255,255,255,.14)}
+  #wxSetView button.primary{background:var(--acc);border-color:var(--acc)}
+  #wxSetView .mact{gap:8px}
   .dhint{position:absolute;left:20px;bottom:62px;font-size:12px;color:#dbe6f5;
     opacity:.42;text-shadow:0 1px 3px rgba(0,0,0,.6)}
   .desktop.hidden{opacity:0;pointer-events:none}
@@ -95,6 +156,59 @@
   .tb-clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
   .tb-clock .t{font-size:12px}
   .tb-clock .d{font-size:12px;color:var(--mut)}
+  .tb-weather{position:absolute;left:14px;top:0;height:100%;display:flex;align-items:center;gap:7px;
+    font-size:12px;color:#e8eef8;white-space:nowrap}
+  .tb-weather .wx-ic{width:18px;height:18px;display:flex;align-items:center;justify-content:center}
+  .tb-weather .wx-ic svg{width:18px;height:18px;fill:none;stroke:#e8eef8;stroke-width:1.6;
+    stroke-linecap:round;stroke-linejoin:round}
+  .tb-weather .wx-temp{font-weight:600}
+  .tb-weather .wx-desc{color:var(--mut)}
+  @media (max-width:760px){ .tb-weather .wx-desc{display:none} }
+  /* --- Taskbar popups: weather / calendar --- */
+  .tray-panel{position:fixed;z-index:7;bottom:56px;width:320px;padding:14px;border-radius:12px;
+    background:var(--glass);border:1px solid var(--stroke);
+    box-shadow:0 18px 50px rgba(0,0,0,.55);
+    -webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4)}
+  .tray-panel.hidden{display:none}
+  .wx-panel{left:14px}
+  .cal-panel{right:14px;width:336px}
+  .tray-panel::after{content:"";position:absolute;bottom:-6px;width:12px;height:12px;transform:rotate(45deg);
+    background:rgba(24,26,30,.94);border-right:1px solid var(--stroke);border-bottom:1px solid var(--stroke)}
+  .wx-panel::after{left:26px}
+  .cal-panel::after{right:66px}
+  .tp-head{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px}
+  .tp-head b{font-weight:600}
+  .tp-head .tp-sub{font-size:11px;color:var(--mut)}
+  .wx-now{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:10px;
+    background:rgba(255,255,255,.05);margin-bottom:12px}
+  .wx-big-ic{width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none}
+  .wx-big-ic svg{width:42px;height:42px;fill:none;stroke:#e8eef8;stroke-width:1.4;
+    stroke-linecap:round;stroke-linejoin:round}
+  .wx-big-temp{font-size:28px;font-weight:600;line-height:1.1}
+  .wx-big-desc{font-size:12px;color:var(--mut)}
+  .wx-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+  .wx-cell{background:rgba(255,255,255,.04);border-radius:8px;padding:7px 9px;font-size:12px}
+  .wx-cell span{display:block;font-size:11px;color:var(--mut)}
+  .wx-days{display:flex;flex-direction:column;gap:5px}
+  .wx-day{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;
+    font-size:12px;padding:5px 7px;border-radius:8px}
+  .wx-day:nth-child(odd){background:rgba(255,255,255,.035)}
+  .wx-day .range{color:var(--mut)}
+  .cal-title{flex:1;text-align:center}
+  .cal-nav{width:26px;height:26px;border:0;border-radius:6px;background:rgba(255,255,255,.08);
+    color:var(--fg);cursor:pointer;font-size:16px;line-height:1}
+  .cal-nav:hover{background:rgba(255,255,255,.16)}
+  .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+  .cal-week{font-size:11px;color:var(--mut);margin-bottom:6px}
+  .cal-cell{height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:1px;border-radius:7px;font-size:13px;overflow:hidden}
+  .cal-cell .lunar{font-size:9px;line-height:1.1;color:var(--mut);white-space:nowrap;max-width:100%}
+  .cal-cell .lunar.fest{color:#ffb454}
+  .cal-cell.pad{visibility:hidden}
+  .cal-cell.today{background:var(--acc);color:#fff;font-weight:600}
+  .cal-cell.today .lunar{color:rgba(255,255,255,.85)}
+  .cal-cell.today .lunar.fest{color:#ffe08a}
+  .cal-today{margin-top:10px;padding-top:9px;border-top:1px solid var(--stroke);font-size:12px;color:var(--mut);line-height:1.6}
   .tb-btn,.tb-search{width:42px;height:42px;border-radius:7px;border:0;background:none;cursor:pointer;
     display:flex;align-items:center;justify-content:center;position:relative;transition:.12s;color:var(--fg)}
   .tb-btn:hover,.tb-search:hover{background:rgba(255,255,255,.10)}
@@ -126,6 +240,10 @@
   .sound-panel .hint2{font-size:11px;color:var(--mut);opacity:.8;margin-top:8px;line-height:1.5}
 
   /* --- Program window (embedded iframe, kiosk has no real WM) --- */
+  /* winlayer is its own stacking context: windows still sort among themselves
+     via zTop, but can never cover taskbar popups, context menus or modals. */
+  #winlayer{position:fixed;inset:0;z-index:5;pointer-events:none}
+  #winlayer .appwin{pointer-events:auto}
   .appwin{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);
     width:min(1500px,96vw);height:calc(100vh - 92px);
     background:#0f1115;border:1px solid var(--stroke);border-radius:12px;overflow:hidden;
@@ -179,16 +297,20 @@
 <div class="desktop" id="desktop">
   <div class="dicons">
     <div class="dicon" data-open="1">
-      <div class="ic"><svg viewBox="0 0 48 48"><rect x="5" y="7" width="38" height="26" rx="3" fill="#9dc4f2" stroke="#e8f2ff" stroke-width="2"/><rect x="8" y="10" width="32" height="19" rx="1" fill="#174a96"/><path d="M2 35h44l-3 5H5z" fill="#bad3f1" stroke="#e8f2ff" stroke-width="1"/><circle cx="24" cy="35" r="1.6" fill="#6ee7a0"/></svg></div>
+      <div class="ic"><img src="icons/computer.svg"></div>
       <div class="lb">此电脑</div>
     </div>
     <div class="dicon" data-open="1">
-      <div class="ic"><svg viewBox="0 0 48 48"><path d="M5 13a3 3 0 0 1 3-3h11l4 5h17a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#ffc44d" stroke="#ffe4a3" stroke-width="2"/><path d="M5 20h38v17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#ffa726"/></svg></div>
+      <div class="ic"><img src="icons/apps.svg"></div>
       <div class="lb">应用</div>
     </div>
     <div class="dicon" data-browser="1">
-      <div class="ic"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#fff"/><circle cx="24" cy="24" r="20" fill="none" stroke="#e5e7eb" stroke-width="1"/><path d="M24 4a20 20 0 0 1 17.3 10H24a10 10 0 0 0-9.5 6.8L9.2 9.2A20 20 0 0 1 24 4z" fill="#ea4335"/><path d="M41.3 14A20 20 0 0 1 40 34L30.8 27.2A10 10 0 0 0 32.6 21a10 10 0 0 0-1.8-5.8L41.3 14z" fill="#fbbc05"/><path d="M40 34A20 20 0 0 1 9.2 39l8.6-7.5A10 10 0 0 0 24 34a10 10 0 0 0 6.8-2.7L40 34z" fill="#34a853"/><path d="M9.2 9.2l8.3 11.6A10 10 0 0 0 14.5 24c0 2.3.8 4.4 2.1 6.1L8 37.5A20 20 0 0 1 9.2 9.2z" fill="#4285f4"/><circle cx="24" cy="24" r="8" fill="#fff"/><circle cx="24" cy="24" r="8" fill="none" stroke="#cbd5e1" stroke-width="1"/><path d="M24 16v16M16 24h16" stroke="#94a3b8" stroke-width="1.2"/></svg></div>
+      <div class="ic"><img src="icons/browser.svg"></div>
       <div class="lb">浏览器</div>
+    </div>
+    <div class="dicon" data-fnos="1">
+      <div class="ic"><img src="icons/fnos.png"></div>
+      <div class="lb">飞牛web</div>
     </div>
   </div>
   <div class="dhint">按 开始 键 或 方向键 打开应用菜单 · 程序在窗口打开 · Esc 返回桌面</div>
@@ -214,6 +336,11 @@
 </div>
 
 <div class="taskbar">
+  <div class="tb-weather" id="tbWeather" title="天气">
+    <span class="wx-ic" id="wxIcon"></span>
+    <span class="wx-temp" id="wxTemp">--°</span>
+    <span class="wx-desc" id="wxDesc">天气</span>
+  </div>
   <div class="tb-center" id="tbcenter"></div>
   <div class="tb-tray">
     <div class="tray-icons">
@@ -223,8 +350,53 @@
       </button>
       <span class="ime">中</span>
     </div>
-    <div class="tb-clock"><div class="t" id="tbtime">--:--</div><div class="d" id="tbdate">----</div></div>
+    <div class="tb-clock" id="tbclock"><div class="t" id="tbtime">--:--</div><div class="d" id="tbdate">----</div></div>
   </div>
+</div>
+
+<!-- 任务栏天气详情 -->
+<div class="tray-panel wx-panel hidden" id="wxPanel">
+  <div class="tp-head"><b id="wxCity">天气</b><span class="tp-sub" id="wxUpdate"></span>
+    <button class="tp-set" id="wxSettings" title="设置天气地点">设置</button>
+  </div>
+  <div id="wxDetailView" class="wx-subview">
+    <div class="wx-now">
+      <span class="wx-big-ic" id="wxBigIcon"></span>
+      <div><div class="wx-big-temp" id="wxBigTemp">--°</div><div class="wx-big-desc" id="wxBigDesc">加载中…</div></div>
+    </div>
+    <div class="wx-grid" id="wxDetails"></div>
+    <div class="wx-days" id="wxDays"></div>
+  </div>
+  <div id="wxSetView" class="wx-subview hidden">
+    <div class="set-desc">搜索城市名称，或直接填写经纬度。保存后立即生效。</div>
+    <div class="loc-row">
+      <input id="locQuery" placeholder="输入城市名，如 北京 / Guangzhou">
+      <button id="locSearch">搜索</button>
+    </div>
+    <div class="loc-results" id="locResults"></div>
+    <div class="loc-manual">
+      <label>纬度 <input id="locLat" type="number" step="0.0001" placeholder="23.1317"></label>
+      <label>经度 <input id="locLon" type="number" step="0.0001" placeholder="113.266"></label>
+    </div>
+    <label class="loc-city" style="margin-top:10px">地点名称 <input id="locCity" placeholder="广州"></label>
+    <div class="loc-tip" id="locTip"></div>
+    <div class="mact">
+      <button id="locCancel">取消</button>
+      <button class="primary" id="locSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 任务栏日历 -->
+<div class="tray-panel cal-panel hidden" id="calPanel">
+  <div class="tp-head">
+    <button class="cal-nav" id="calPrev">‹</button>
+    <b class="cal-title" id="calTitle">----</b>
+    <button class="cal-nav" id="calNext">›</button>
+  </div>
+  <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+  <div class="cal-grid" id="calGrid"></div>
+  <div class="cal-today" id="calToday"></div>
 </div>
 
 <div class="sound-panel hidden" id="soundPanel">
@@ -236,6 +408,43 @@
 </div>
 
 <div id="winlayer"></div>
+
+<!-- 程序右键菜单 -->
+<div class="ctxmenu" id="ctxmenu">
+  <div class="ci" data-act="open"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>打开</div>
+  <div class="ci" data-act="desktop"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span id="ctxDesktopLabel">创建桌面图标</span></div>
+  <div class="ci" data-act="props"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>属性</div>
+  <div class="sep"></div>
+  <div class="ci danger" data-act="delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span id="ctxDeleteLabel">卸载</span></div>
+  <div class="ci" data-act="refresh" style="display:none"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>刷新</div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="mmask" id="confirmMask">
+  <div class="mbox">
+    <h3 id="cfTitle">确认</h3>
+    <div class="mdesc" id="cfDesc"></div>
+    <div class="mact">
+      <button id="cfCancel">取消</button>
+      <button class="danger" id="cfOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 属性弹窗 -->
+<div class="mmask" id="propMask">
+  <div class="mbox">
+    <h3 id="propTitle">程序属性</h3>
+    <div class="kv">
+      <b>名称</b><span id="propName"></span>
+      <b>类型</b><span id="propType"></span>
+      <b>目标</b><span id="propTarget"></span>
+      <b>标识</b><span id="propId"></span>
+      <b>桌面</b><span id="propDesktop"></span>
+    </div>
+    <div class="mact"><button class="primary" id="propClose">关闭</button></div>
+  </div>
+</div>
 
 <script>
 const G = {
@@ -259,15 +468,230 @@ const $=id=>document.getElementById(id);
 const BASE = location.pathname.startsWith('/app/through-desktop') ? '/app/through-desktop' : '';
 let progs=[], sel=0, open=false, cards=[], running=[], soundInfo=null;
 let wins=[], zTop=10, seq=0;
+let desktopIcons=[], ctxProg=null, pendingConfirm=null, lastStatus=null;
+let lastWeather=null, locResultsData=[];
+let calY=new Date().getFullYear(), calM=new Date().getMonth();
 
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function tick(){
   const d=new Date();
   const hh=d.getHours().toString().padStart(2,'0'), mm=d.getMinutes().toString().padStart(2,'0');
   $('tbtime').textContent=hh+':'+mm;
-  $('tbdate').textContent=(d.getMonth()+1)+'/'+d.getDate();
+  $('tbdate').textContent=(d.getMonth()+1)+'/'+d.getDate()+' 星期'+'日一二三四五六'[d.getDay()];
 }
 setInterval(tick,1000);tick();
+
+const WX_ICONS = {
+  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>',
+  partly:'<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14M3.8 3.8l1 1M11.2 11.2l1 1M12.2 3.8l-1 1M4.8 11.2l-1 1"/><path d="M7 19h10a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.5 1.2A3 3 0 0 0 7 19Z"/></svg>',
+  cloud:'<svg viewBox="0 0 24 24"><path d="M6 19h12a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.5 1.3A3.4 3.4 0 0 0 6 19Z"/></svg>',
+  fog:'<svg viewBox="0 0 24 24"><path d="M6 15h12a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.5 1.3A3.4 3.4 0 0 0 6 15Z"/><path d="M5 18h14M7 21h10"/></svg>',
+  rain:'<svg viewBox="0 0 24 24"><path d="M6 15h12a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.5 1.3A3.4 3.4 0 0 0 6 15Z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg>',
+  snow:'<svg viewBox="0 0 24 24"><path d="M6 14h12a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.5 1.3A3.4 3.4 0 0 0 6 14Z"/><path d="M8 18v3M6.5 19.5h3M12 18v3M10.5 19.5h3M16 18v3M14.5 19.5h3"/></svg>',
+  storm:'<svg viewBox="0 0 24 24"><path d="M6 14h12a4 4 0 0 0 .3-8 5.5 5.5 0 0 0-10.5 1.3A3.4 3.4 0 0 0 6 14Z"/><path d="M13 16l-3 4h3l-1 3 5-5h-3l1-3z"/></svg>'
+};
+function wxInfo(code){
+  const n=Number(code);
+  if(n===0) return {text:'晴', icon:WX_ICONS.sun};
+  if(n===1||n===2) return {text:n===1?'多云':'少云', icon:WX_ICONS.partly};
+  if(n===3) return {text:'阴', icon:WX_ICONS.cloud};
+  if(n===45||n===48) return {text:'雾', icon:WX_ICONS.fog};
+  if(n===51||n===53||n===55||n===56||n===57||n===61||n===63||n===65||n===66||n===67||
+     n===80||n===81||n===82) return {text:(n>=80?'阵雨':(n>=51&&n<=57?'毛毛雨':'雨')), icon:WX_ICONS.rain};
+  if(n===71||n===73||n===75||n===77||n===85||n===86) return {text:'雪', icon:WX_ICONS.snow};
+  if(n===95||n===96||n===99) return {text:'雷阵雨', icon:WX_ICONS.storm};
+  return {text:'天气', icon:WX_ICONS.cloud};
+}
+function wxTime(s){ return (s||'').length>=16 ? s.slice(11,16) : '--:--' }
+function wxDay(s){ return (s||'').length>=10 ? s.slice(5).replace('-','/') : '' }
+function wxNum(v,suffix){ return (v===null||v===undefined||v==='')?'--':(String(v)+suffix) }
+function wxWind(deg){
+  if(deg===null||deg===undefined||deg==='') return '--';
+  return ['北','东北','东','东南','南','西南','西','西北'][Math.round(Number(deg)/45)%8];
+}
+function renderWeatherPanel(r){
+  if(!r) return;
+  $('wxCity').textContent=(r.city||'天气')+'天气';
+  $('wxUpdate').textContent=r.time?('更新 '+wxTime(r.time)):'';
+  const info=wxInfo(r.code), c=r.current||{}, days=r.daily||[];
+  const raw=c.temperature!==undefined?c.temperature:r.temperature;
+  const t=Math.round(Number(raw)), feels=Math.round(Number(c.apparent!==undefined?c.apparent:raw));
+  $('wxBigIcon').innerHTML=info.icon;
+  $('wxBigTemp').textContent=(Number.isFinite(t)?t:'--')+'°';
+  $('wxBigDesc').textContent=info.text+(Number.isFinite(feels)?' · 体感 '+feels+'°':'');
+  const cells=[
+    ['湿度', wxNum(c.humidity,'%')],
+    ['风速', wxNum(c.wind_speed,' km/h')],
+    ['风向', wxWind(c.wind_dir)],
+    ['降水', wxNum(c.precipitation,' mm')],
+    ['日出', days[0]?wxTime(days[0].sunrise):'--:--'],
+    ['日落', days[0]?wxTime(days[0].sunset):'--:--']
+  ];
+  $('wxDetails').innerHTML=cells.map(x=>'<div class="wx-cell"><span>'+x[0]+'</span>'+x[1]+'</div>').join('');
+  $('wxDays').innerHTML=days.slice(0,4).map((d,i)=>{
+    const di=wxInfo(d.code);
+    return '<div class="wx-day"><span>'+(i===0?'今天':wxDay(d.date))+'</span><span>'+di.text+
+           '</span><span class="range">'+wxNum(d.min,'°')+' ~ '+wxNum(d.max,'°')+'</span></div>';
+  }).join('');
+}
+/* --- 农历换算 (1900-2099, 数据表源自 lunar/lunardate) --- */
+const LUNAR_INFO=[0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,0x06566,0x0d4a0,0x0ea50,0x16a95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x05ac0,0x0ab60,0x096d5,0x092e0,0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06aa0,0x1a6c4,0x0aae0,0x092e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252];
+const LUNAR_D=['','初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+const LUNAR_M=['','正','二','三','四','五','六','七','八','九','十','冬','腊'];
+const LUNAR_FEST={'1-1':'春节','1-15':'元宵','2-2':'龙抬头','5-5':'端午','7-7':'七夕','7-15':'中元','8-15':'中秋','9-9':'重阳','12-8':'腊八','12-23':'小年','12-24':'小年'};
+const SOLAR_FEST={'1-1':'元旦','2-14':'情人节','3-8':'妇女节','4-1':'愚人节','5-1':'劳动节','5-4':'青年节','6-1':'儿童节','7-1':'建党节','8-1':'建军节','10-1':'国庆','12-25':'圣诞'};
+function lLeapMonth(y){ return LUNAR_INFO[y-1900]&0xf }
+function lLeapDays(y){ return lLeapMonth(y)?((LUNAR_INFO[y-1900]&0x10000)?30:29):0 }
+function lYearDays(y){ let s=348; for(let i=0x8000;i>0x8;i>>=1) s+=(LUNAR_INFO[y-1900]&i)?1:0; return s+lLeapDays(y) }
+function lMonthDays(y,m){ return (LUNAR_INFO[y-1900]&(0x10000>>m))?30:29 }
+function solarToLunar(sy,sm,sd){
+  if(sy<1900||sy>2099) return null;
+  let offset=Math.floor((Date.UTC(sy,sm,sd)-Date.UTC(1900,0,31))/86400000);
+  let y=1900,temp=0;
+  for(;y<2100&&offset>0;y++){ temp=lYearDays(y); offset-=temp }
+  if(offset<0){ offset+=temp; y-- }
+  const leap=lLeapMonth(y);
+  let isLeap=false,m=1;
+  for(;m<13&&offset>0;m++){
+    if(leap>0&&m===leap+1&&!isLeap){ --m; isLeap=true; temp=lLeapDays(y) }
+    else temp=lMonthDays(y,m);
+    if(isLeap&&m===leap+1) isLeap=false;
+    offset-=temp;
+  }
+  if(offset===0&&leap>0&&m===leap+1){ if(isLeap) isLeap=false; else { isLeap=true; --m } }
+  if(offset<0){ offset+=temp; --m }
+  return {y:y,m:m,d:offset+1,leap:isLeap};
+}
+function lunarLabel(y,mo,d){
+  const s=solarToLunar(y,mo,d); if(!s) return {text:'',fest:false};
+  const sf=SOLAR_FEST[(mo+1)+'-'+d];
+  const lf=LUNAR_FEST[s.m+'-'+s.d];
+  if(sf) return {text:sf,fest:true};
+  if(lf) return {text:lf,fest:true};
+  if(s.d===1) return {text:(s.leap?'闰':'')+LUNAR_M[s.m]+'月',fest:false};
+  return {text:LUNAR_D[s.d],fest:false};
+}
+function renderCalendar(y,m){
+  const d0=new Date(y,m,1); y=d0.getFullYear(); m=d0.getMonth();
+  calY=y; calM=m;
+  const now=new Date();
+  $('calTitle').textContent=y+'年'+(m+1)+'月';
+  const start=(new Date(y,m,1).getDay()+6)%7;
+  const total=new Date(y,m+1,0).getDate();
+  let html='';
+  for(let i=0;i<start;i++) html+='<span class="cal-cell pad"></span>';
+  for(let d=1;d<=total;d++){
+    const today=(y===now.getFullYear()&&m===now.getMonth()&&d===now.getDate());
+    const l=lunarLabel(y,m,d);
+    html+='<span class="cal-cell'+(today?' today':'')+'"><span>'+d+'</span>'+
+      '<span class="lunar'+(l.fest?' fest':'')+'">'+l.text+'</span></span>';
+  }
+  $('calGrid').innerHTML=html;
+  const nowL=solarToLunar(now.getFullYear(),now.getMonth(),now.getDate());
+  const lunarTxt=nowL?('农历 '+(nowL.leap?'闰':'')+LUNAR_M[nowL.m]+'月'+LUNAR_D[nowL.d]):'';
+  $('calToday').textContent='今天 '+now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+
+    '日 星期'+'日一二三四五六'[now.getDay()]+' · '+lunarTxt;
+}
+function showWxView(which){
+  const set=which==='set';
+  $('wxDetailView').classList.toggle('hidden',set);
+  $('wxSetView').classList.toggle('hidden',!set);
+  $('wxSettings').textContent=set?'返回':'设置';
+}
+function hidePanels(){
+  showWxView('detail');
+  $('wxPanel').classList.add('hidden');
+  $('calPanel').classList.add('hidden');
+}
+function togglePanel(id){
+  const el=$(id), show=el.classList.contains('hidden');
+  hidePanels();
+  if(!show) return;
+  if(id==='wxPanel'){ showWxView('detail'); renderWeatherPanel(lastWeather); }
+  else { const now=new Date(); renderCalendar(now.getFullYear(), now.getMonth()); }
+  el.classList.remove('hidden');
+}
+$('tbWeather').onclick=e=>{ e.stopPropagation(); togglePanel('wxPanel') };
+$('tbclock').onclick=e=>{ e.stopPropagation(); togglePanel('calPanel') };
+$('calPrev').onclick=e=>{ e.stopPropagation(); renderCalendar(calY,calM-1) };
+$('calNext').onclick=e=>{ e.stopPropagation(); renderCalendar(calY,calM+1) };
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#wxPanel') && !e.target.closest('#tbWeather')) $('wxPanel').classList.add('hidden');
+  if(!e.target.closest('#calPanel') && !e.target.closest('#tbclock')) $('calPanel').classList.add('hidden');
+});
+function openLocModal(){
+  const w=lastWeather||{};
+  $('locLat').value=w.lat!==undefined?w.lat:'23.1317';
+  $('locLon').value=w.lon!==undefined?w.lon:'113.266';
+  $('locCity').value=w.city||'广州';
+  $('locQuery').value='';
+  $('locResults').innerHTML='';
+  locResultsData=[];
+  $('locTip').textContent='当前地点：'+($('locCity').value||'未设置');
+  showWxView('set');
+}
+function closeLocModal(){ showWxView('detail') }
+async function searchLocation(){
+  const q=$('locQuery').value.trim();
+  if(!q){ $('locTip').textContent='请输入城市名'; return }
+  $('locTip').textContent='搜索中…';
+  try{
+    const r=await api('/api/weather/search?q='+encodeURIComponent(q));
+    locResultsData=(r && r.results) || [];
+    if(!locResultsData.length){
+      $('locResults').innerHTML='';
+      $('locTip').textContent='未找到该地点，可直接填写经纬度';
+      return;
+    }
+    $('locResults').innerHTML=locResultsData.map((x,i)=>
+      '<div class="loc-item" data-i="'+i+'"><span>'+esc(x.name)+'</span><small>'+esc(x.region||'')+'</small></div>'
+    ).join('');
+    $('locResults').querySelectorAll('.loc-item').forEach(el=>{
+      el.onclick=()=>{
+        const x=locResultsData[+el.dataset.i];
+        $('locLat').value=x.lat; $('locLon').value=x.lon;
+        $('locCity').value=x.name;
+        $('locTip').textContent='已选择 '+x.name+'，点「保存」生效';
+      };
+    });
+    $('locTip').textContent='选择结果，或手动填写经纬度';
+  }catch(e){ $('locTip').textContent='搜索失败，可手动填写经纬度' }
+}
+async function saveLocation(){
+  const lat=Number($('locLat').value), lon=Number($('locLon').value), city=$('locCity').value.trim();
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){
+    $('locTip').textContent='经纬度无效'; return;
+  }
+  $('locTip').textContent='保存中…';
+  try{
+    const r=await api('/api/weather/location',{lat:lat,lon:lon,city:city});
+    if(!r || !r.ok){ $('locTip').textContent='保存失败：'+((r&&r.error)||'请重试'); return }
+    closeLocModal();
+    lastWeather=null;
+    await loadWeather();
+  }catch(e){ $('locTip').textContent='保存失败：'+e.message }
+}
+$('wxSettings').onclick=e=>{ e.stopPropagation(); $('wxSetView').classList.contains('hidden')?openLocModal():closeLocModal() };
+$('locSearch').onclick=e=>{ e.stopPropagation(); searchLocation() };
+$('locQuery').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); searchLocation() } };
+$('locCancel').onclick=e=>{ e.stopPropagation(); closeLocModal() };
+$('locSave').onclick=e=>{ e.stopPropagation(); saveLocation() };
+async function loadWeather(){
+  try{
+    const r=await api('/api/weather');
+    if(!r || !r.ok) return;
+    lastWeather=r;
+    const info=wxInfo(r.code);
+    const t=Math.round(Number(r.temperature));
+    const temp=Number.isFinite(t)?String(t)+'°':'--°';
+    $('wxIcon').innerHTML=info.icon;
+    $('wxTemp').textContent=temp;
+    $('wxDesc').textContent=(r.city||'')+' '+info.text;
+    $('tbWeather').title=(r.city||'天气')+' '+info.text+' '+(Number.isFinite(t)?t+'°C':'')+(r.time?' · '+r.time:'');
+    if(!$('wxPanel').classList.contains('hidden')) renderWeatherPanel(r);
+  }catch(e){}
+}
+setInterval(loadWeather,10*60*1000); loadWeather();
 
 function visibleProgs(){
   const q=($('searchInput').value||'').trim().toLowerCase();
@@ -287,6 +711,7 @@ function render(){
     el.innerHTML='<div class="ic" style="background:'+ic.bg+'">'+ic.g+'</div><div class="nm">'+esc(p.name)+'</div>';
     el.onclick=()=>{sel=i;launch()};
     el.onmouseenter=()=>select(i);
+    el.addEventListener('contextmenu',ev=>{ ev.preventDefault(); ev.stopPropagation(); sel=i; select(i); showCtx(ev.clientX,ev.clientY,p) });
     pin.appendChild(el); cards.push(el);
   });
   const tb=$('tbcenter'); tb.innerHTML='';
@@ -320,8 +745,13 @@ async function api(path,body){
   const r=await fetch(BASE+path,o); return r.json();
 }
 async function load(){
-  try{const s=await api('/api/status');progs=s.programs||[];render()}
-  catch(e){$('pinned').innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>'}
+  try{
+    const s=await api('/api/status');
+    lastStatus=s;
+    progs=s.programs||[];
+    if(s.config && Array.isArray(s.config.desktop_icons)) desktopIcons=s.config.desktop_icons;
+    render(); renderDeskIcons();
+  }catch(e){$('pinned').innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>'}
 }
 function focusWin(w){
   w.el.style.zIndex=++zTop;
@@ -485,6 +915,163 @@ function openBrowser(){
   openProg({ id:'__browser__', name:'浏览器', type:'web',
              target:location.origin+BASE+'/browser.html' });
 }
+// --- 飞牛 Web 管理界面快捷方式：在桌面内嵌窗口打开本机 fnOS ---
+function openFnOS(){
+  openProg({ id:'__fnos__', name:'飞牛web', type:'web',
+             target:'http://127.0.0.1:5666/' });
+}
+
+/* ============ 桌面快捷方式（来自程序右键「创建桌面图标」） ============ */
+function renderDeskIcons(){
+  const wrap=document.querySelector('.dicons');
+  wrap.querySelectorAll('.dicon[data-desk]').forEach(x=>x.remove());
+  desktopIcons.forEach((d,idx)=>{
+    const ic=iconFor(d);
+    const el=document.createElement('div');
+    el.className='dicon'; el.dataset.desk=idx;
+    el.innerHTML='<div class="ic" style="background:'+ic.bg+';border-radius:11px;padding:3px">'+ic.g+'</div>'+
+                 '<div class="lb">'+esc(d.name)+'</div>';
+    el.onclick=e=>{ e.stopPropagation(); document.querySelectorAll('.dicon').forEach(x=>x.classList.remove('sel')); el.classList.add('sel') };
+    el.ondblclick=e=>{ e.stopPropagation(); el.classList.remove('sel');
+      const p=Object.assign({},d,{type:d.type||'web'});
+      if(p.type==='native') api('/api/launch',{id:p.id}).then(r=>{ if(!r.ok) alert('启动失败：'+(r.error||'')) });
+      else openProg(p);
+    };
+    el.addEventListener('contextmenu',ev=>{ ev.preventDefault(); ev.stopPropagation(); showDeskCtx(ev.clientX,ev.clientY,d,idx,el) });
+    wrap.appendChild(el);
+  });
+}
+
+/* ============ 程序右键菜单 ============ */
+function ctxSetItems(show){
+  // 按 data-act 精确显示/隐藏菜单项；show 为要显示的数据项集合
+  const m=$('ctxmenu');
+  m.querySelectorAll('.ci').forEach(x=>{ x.style.display=show.indexOf(x.dataset.act)>=0?'':'none' });
+  const sep=m.querySelector('.sep'); if(sep) sep.style.display=show.indexOf('delete')>=0?'':'none';
+}
+function ctxFullItems(){ ctxSetItems(['open','desktop','props','delete']) }
+function showBlankCtx(x,y){
+  // 桌面空白处右键：只显示「刷新」
+  ctxProg=null; ctxSetItems(['refresh']);
+  const m=$('ctxmenu'); m.classList.add('open');
+  const w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(4,Math.min(x,window.innerWidth-w-4))+'px';
+  m.style.top=Math.max(4,Math.min(y,window.innerHeight-h-4))+'px';
+}
+function showCtx(x,y,p){
+  ctxFullItems();
+  ctxProg=p;
+  const onDesk=desktopIcons.some(d=>d.id===p.id);
+  $('ctxDesktopLabel').textContent=onDesk?'删除':'创建桌面图标';
+  $('ctxDeleteLabel').textContent='卸载程序';
+  const m=$('ctxmenu'); m.classList.add('open');
+  const w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(4,Math.min(x,window.innerWidth-w-4))+'px';
+  m.style.top=Math.max(4,Math.min(y,window.innerHeight-h-4))+'px';
+}
+function hideCtx(){ $('ctxmenu').classList.remove('open'); ctxProg=null }
+function showDeskCtx(x,y,d,idx,el){
+  // 复用菜单：打开 / 删除 / 属性 / 卸载程序
+  // 与开始菜单语义统一：桌面图标右键同样提供「卸载程序」；「删除」只删图标不卸载
+  ctxFullItems();
+  ctxProg=Object.assign({},d,{__desk:true,__deskIdx:idx,__deskEl:el});
+  $('ctxDesktopLabel').textContent='删除';
+  $('ctxDeleteLabel').textContent='卸载程序';
+  const m=$('ctxmenu'); m.classList.add('open');
+  const w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(4,Math.min(x,window.innerWidth-w-4))+'px';
+  m.style.top=Math.max(4,Math.min(y,window.innerHeight-h-4))+'px';
+}
+function showSysCtx(x,y,p){
+  // 桌面固有图标（此电脑/应用/浏览器/飞牛web）：只提供「打开」「属性」
+  const m=$('ctxmenu');
+  m.querySelectorAll('.ci').forEach(el=>{
+    const a=el.dataset.act;
+    el.style.display=(a==='open'||a==='props')?'':'none';
+  });
+  const sep=m.querySelector('.sep'); if(sep) sep.style.display='none';
+  ctxProg=p;
+  m.classList.add('open');
+  const w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(4,Math.min(x,window.innerWidth-w-4))+'px';
+  m.style.top=Math.max(4,Math.min(y,window.innerHeight-h-4))+'px';
+}
+function isPinned(p){ return desktopIcons.some(d=>d.id===p.id) }
+function toggleDesktopIcon(p){
+  const i=desktopIcons.findIndex(d=>d.id===p.id);
+  if(i>=0) desktopIcons.splice(i,1);
+  else desktopIcons.push({id:p.id,name:p.name,type:p.type,target:p.target,icon:p.icon||'▣'});
+  saveConfig().then(ok=>{ if(ok){ renderDeskIcons(); render(); } });
+}
+async function saveConfig(){
+  const cfg=(lastStatus&&lastStatus.config)||{};
+  const r=await api('/api/programs',{
+    programs:progs,
+    desktop_icons:desktopIcons,
+    drm_card:cfg.drm_card||'card1',
+    autostart:!!cfg.autostart
+  });
+  return !!r.ok;
+}
+function showProps(p){
+  $('propName').textContent=p.name||'';
+  $('propType').textContent=p.__sys?'系统图标':(p.type==='native'?'原生程序':'网页程序');
+  $('propTarget').textContent=p.target||'—';
+  $('propId').textContent=p.id||'';
+  $('propDesktop').textContent=p.__sys?'桌面固有图标':(isPinned(p)?'已在桌面':'未放到桌面');
+  $('propMask').classList.add('open');
+}
+function askConfirm(title,desc,onOk){
+  pendingConfirm=onOk;
+  $('cfTitle').textContent=title; $('cfDesc').textContent=desc;
+  $('confirmMask').classList.add('open');
+}
+function closeConfirm(){ $('confirmMask').classList.remove('open'); pendingConfirm=null }
+function deleteProgram(p){
+  askConfirm('卸载程序','确定要卸载「'+p.name+'」吗？开始菜单和桌面图标会一并移除。',async()=>{
+    progs=progs.filter(x=>x.id!==p.id);
+    desktopIcons=desktopIcons.filter(d=>d.id!==p.id);
+    const ok=await saveConfig();
+    if(ok){ if(wins.some(w=>w.id===p.id)){ const w=wins.find(w=>w.id===p.id); closeWin(w) } render(); renderDeskIcons(); }
+    else alert('卸载失败，请重试');
+  });
+}
+// 绑定右键菜单项
+$('ctxmenu').addEventListener('click',e=>{
+  const item=e.target.closest('.ci'); if(!item)return;
+  const act=item.dataset.act;
+  if(act!=='refresh' && !ctxProg) return;
+  e.stopPropagation();
+  const p=ctxProg;
+  hideCtx();
+  if(act==='refresh'){
+    load().then(()=>{
+      document.querySelectorAll('.dicon').forEach(x=>{
+        x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash');
+      });
+    });
+  }
+  else if(act==='open'){
+    if(p.__sys && p.__sysEl){ sysIconOpen(p.__sysEl); }
+    else if(p.type==='native') api('/api/launch',{id:p.id}).then(r=>{ if(!r.ok) alert('启动失败：'+(r.error||'')) });
+    else openProg(Object.assign({},p,{__desk:false}));
+    setOpen(false);
+  }else if(act==='desktop'){ toggleDesktopIcon(p) }
+  else if(act==='props'){ showProps(p) }
+  else if(act==='delete'){
+    // 开始菜单与桌面图标右键统一：都是卸载程序（deleteProgram 会同步移除其桌面图标和窗口）
+    deleteProgram(p);
+  }
+});
+// 关闭右键菜单 / 弹窗的全局点击
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#ctxmenu')) hideCtx();
+});
+$('cfCancel').onclick=closeConfirm;
+$('cfOk').onclick=async()=>{ const fn=pendingConfirm; closeConfirm(); if(fn) await fn() };
+$('confirmMask').addEventListener('click',e=>{ if(e.target===$('confirmMask')) closeConfirm() });
+$('propClose').onclick=()=>$('propMask').classList.remove('open');
+$('propMask').addEventListener('click',e=>{ if(e.target===$('propMask')) $('propMask').classList.remove('open') });
 
 function currentSink(){ return (soundInfo&&soundInfo.selected&&soundInfo.selected.sink) || (soundInfo&&soundInfo.default_sink) || '' }
 async function loadAudio(){
@@ -516,6 +1103,13 @@ $('btnSound').onclick=e=>{ e.stopPropagation(); $('soundPanel').classList.contai
 $('soundVolume').oninput=e=>{ $('soundVolText').textContent=e.target.value+'%' };
 $('soundVolume').onchange=async e=>{ await api('/api/audio',{action:'volume',sink:currentSink(),volume:+e.target.value}) };
 $('soundMute').onchange=async e=>{ await api('/api/audio',{action:'mute',sink:currentSink(),mute:e.target.checked}) };
+// 桌面空白处右键：显示「刷新」
+$('desktop').addEventListener('contextmenu',e=>{
+  if(e.target.closest('.dicon')) return;  // 图标有自己的菜单
+  e.preventDefault(); e.stopPropagation();
+  setOpen(false);
+  showBlankCtx(e.clientX,e.clientY);
+});
 document.addEventListener('click',e=>{
   const t=e.target;
   if(!t.closest('#soundPanel') && !t.closest('#btnSound')) closeSound();
@@ -525,6 +1119,12 @@ document.addEventListener('click',e=>{
 
 document.addEventListener('keydown',e=>{
   const k=e.key;
+  if(k==='Escape' && !$('wxPanel').classList.contains('hidden') && !$('wxSetView').classList.contains('hidden')){
+    closeLocModal(); e.preventDefault(); return;
+  }
+  if(k==='Escape' && (!$('wxPanel').classList.contains('hidden')||!$('calPanel').classList.contains('hidden'))){
+    hidePanels(); e.preventDefault(); return;
+  }
   // Windows are open: Esc/Back closes the topmost one; other keys go to the iframe itself.
   if(wins.length){
     if(['Escape','Backspace','GoBack'].includes(k)){
@@ -556,14 +1156,63 @@ document.addEventListener('keydown',e=>{
 $('searchInput').addEventListener('input',()=>{sel=0;render()});
 $('searchInput').addEventListener('focus',e=>e.target.blur());
 document.querySelectorAll('.dicon').forEach(el=>{
+  // 仅桌面固有图标在此绑定（程序快捷方式由 renderDeskIcons 单独绑定）
+  if(el.dataset.desk!==undefined) return;
   el.onclick=e=>{ e.stopPropagation();
     document.querySelectorAll('.dicon').forEach(x=>x.classList.remove('sel'));
     el.classList.add('sel');
   };
   el.ondblclick=e=>{ e.stopPropagation(); el.classList.remove('sel');
-    if(el.dataset.browser) openBrowser(); else setOpen(true);
+    sysIconOpen(el);
   };
+  el.addEventListener('contextmenu',ev=>{
+    ev.preventDefault(); ev.stopPropagation(); el.classList.add('sel');
+    showSysCtx(ev.clientX,ev.clientY,sysIconProg(el));
+  });
 });
+function sysIconKind(el){
+  if(el.dataset.browser) return 'browser';
+  if(el.dataset.fnos) return 'fnos';
+  return 'start';
+}
+function sysIconName(el){ return (el.querySelector('.lb')?.textContent||'').trim() }
+function sysIconOpen(el){
+  openSysIcon(sysIconKind(el));
+}
+// 供管理页程序控制调用：按类型打开桌面固有图标（computer/apps 打开开始菜单，其余打开对应窗口）
+function openSysIcon(kind){
+  if(kind==='browser') openBrowser();
+  else if(kind==='fnos') openFnOS();
+  else setOpen(true); // computer / apps -> 打开开始菜单
+}
+function closeSysIcon(kind){
+  if(kind==='computer'||kind==='apps'){ setOpen(false); return }
+  const id = kind==='browser' ? '__browser__' : (kind==='fnos' ? '__fnos__' : null);
+  if(id){ const w=wins.find(x=>x.id===id); if(w) closeWin(w) }
+}
+function sysIconRun(kind){
+  if(kind==='computer'||kind==='apps') return !!open;
+  const id = kind==='browser' ? '__browser__' : (kind==='fnos' ? '__fnos__' : null);
+  return id ? wins.some(w=>w.id===id) : false;
+}
+// 管理页程序控制读取桌面四个固有图标及其运行状态
+function desktopSysIcons(){
+  const list=[
+    {kind:'computer', name:'此电脑', glyph:'icons/computer.svg'},
+    {kind:'apps',     name:'应用',   glyph:'icons/apps.svg'},
+    {kind:'browser',  name:'浏览器', glyph:'icons/browser.svg'},
+    {kind:'fnos',     name:'飞牛web',glyph:'icons/fnos.png'}
+  ];
+  list.forEach(x=>{ x.id='@sys:'+x.kind; x.type='sys'; x.target=''; x.run=sysIconRun(x.kind) });
+  return JSON.stringify(list);
+}
+function sysIconProg(el){
+  const k=sysIconKind(el), name=sysIconName(el);
+  const target=k==='browser'?(location.origin+BASE+'/browser.html')
+            :k==='fnos'?'http://127.0.0.1:5666/'
+            :'';
+  return { id:'__sys_'+k, name:name, type:'web', target:target, icon:'★', __sys:true, __sysKind:k, __sysEl:el };
+}
 $('btnHome').onclick=async()=>{ if(wins.length)closeAll(); else await api('/api/home',{}); setTimeout(load,300) };
 $('btnPower').onclick=async()=>{await api('/api/display/off',{})};
 $('btnSettings').onclick=e=>{
