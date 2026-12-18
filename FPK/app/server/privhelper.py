@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 UNIT = "/etc/systemd/system/through-desktop.service"
 DISPLAY_USER = os.environ.get("DH_USER", "through-desktop")
@@ -47,14 +48,26 @@ def _load_cfg():
     return {}
 
 
-def _pactl(args, check=True):
+def _pactl(args, check=True, runtime="/run/user/0"):
     env = dict(os.environ)
-    env["XDG_RUNTIME_DIR"] = "/run/user/0"
+    env["XDG_RUNTIME_DIR"] = runtime
     p = subprocess.run(["/usr/bin/pactl"] + list(args), env=env,
                        capture_output=True, text=True, timeout=15)
     if check and p.returncode != 0:
         raise SystemExit("pactl failed: " + (p.stderr or p.stdout or "").strip())
     return p
+
+
+def _ensure_display_pulse():
+    """Chromium uses its own XDG_RUNTIME_DIR; expose the root pulse socket there."""
+    d = "/run/through-desktop-xdg/pulse"
+    link = os.path.join(d, "native")
+    try:
+        os.makedirs(d, exist_ok=True)
+        if not os.path.lexists(link):
+            os.symlink("/run/user/0/pulse/native", link)
+    except OSError:
+        pass
 
 
 def _audio_cards():
@@ -90,7 +103,7 @@ def _audio_cards():
                 "desc": rest.split(" (sinks:")[0].strip(),
                 "available": "available: yes" in rest,
             })
-    return cards
+    return [c for c in cards if "pcspkr" not in c["name"].lower()]
 
 
 def _audio_sinks():
@@ -114,7 +127,7 @@ def _audio_sinks():
             m = re.search(r"(\d+)%", line)
             if m:
                 cur["volume"] = int(m.group(1))
-    return sinks
+    return [s for s in sinks if "pcspkr" not in s["name"].lower()]
 
 
 def _default_sink():
@@ -186,7 +199,7 @@ ExecStopPost=/bin/systemctl --no-block start getty@tty1.service
 WantedBy=graphical.target
 """.format(home="/root/through-desktop",
            target=APPDEST,
-           card=cfg.get("drm_card", "card1"), port=port, menu=menu)
+           card=cfg.get("drm_card", "card0"), port=port, menu=menu)
 
 
 def _uid(name):
@@ -269,16 +282,29 @@ def action_audio_list():
 def action_audio_apply():
     need_root()
     cfg = _load_cfg()
+    _ensure_display_pulse()
     if cfg.get("audio_card") and cfg.get("audio_profile"):
         try:
             _pactl(["set-card-profile", cfg["audio_card"], cfg["audio_profile"]])
         except SystemExit:
             pass
     if cfg.get("audio_sink"):
-        try:
-            _pactl(["set-default-sink", cfg["audio_sink"]])
-        except SystemExit:
-            pass
+        sink = cfg["audio_sink"]
+        for _ in range(12):
+            try:
+                if any(s["name"] == sink for s in _audio_sinks()):
+                    break
+            except SystemExit:
+                pass
+            time.sleep(0.25)
+        else:
+            sink = ""
+        if sink:
+            for runtime in ("/run/user/0", "/run/through-desktop-xdg"):
+                try:
+                    _pactl(["set-default-sink", sink], runtime=runtime)
+                except SystemExit:
+                    pass
     print("audio applied")
 
 

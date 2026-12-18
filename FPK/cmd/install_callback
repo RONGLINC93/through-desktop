@@ -66,7 +66,7 @@ if [ ! -f "$CFG" ]; then
 {
   "version": 1,
   "programs": [],
-  "drm_card": "card1",
+  "drm_card": "card0",
   "cdp_port": 9222,
   "autostart": false,
   "current": null

@@ -18,7 +18,7 @@
 1. x86 设备，已用 HDMI/DP 接好显示器或电视。
 2. 首次安装需联网下载 `chromium` + `weston`（约 150MB，1–3 分钟），安装回调会自动完成，也可在应用页面点「安装浏览器/合成器」重装。
 3. 在飞牛应用中心安装 `through-desktop-1.0.0.fpk`。安装向导有两项：
-   - **显示输出设备（DRM 节点）**：默认 `card1`，需与实际接显示器的显卡节点一致。
+   - **显示输出设备（DRM 节点）**：默认 `card0`，需与实际接显示器的显卡节点一致。
    - **开机自动打开大屏**：默认关闭。
 
 安装过程还会：创建应用专属用户 `through-desktop` 并加入 `video render audio input` 组、写入受限 sudoers 白名单 `/etc/sudoers.d/through-desktop`、生成 `config.json`、写入 `through-desktop.service` systemd 单元。

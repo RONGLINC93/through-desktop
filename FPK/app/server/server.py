@@ -92,14 +92,14 @@ DEFAULT_CFG = {
     "version": 1,
     "programs": DEFAULT_PROGRAMS,
     "desktop_icons": [],
-    "drm_card": "card1",
+    "drm_card": "card0",
     "cdp_port": CDP_PORT,
     "autostart": False,
     "screen_mode": "desktop",
     "current": None,
-    "audio_card": "",
-    "audio_profile": "",
-    "audio_sink": "",
+    "audio_card": "alsa_card.pci-0000_01_00.1",
+    "audio_profile": "output:hdmi-stereo",
+    "audio_sink": "alsa_output.pci-0000_01_00.1.hdmi-stereo",
     "weather": {"lat": WEATHER_LAT, "lon": WEATHER_LON, "city": WEATHER_CITY},
 }
 

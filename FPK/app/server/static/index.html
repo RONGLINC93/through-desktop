@@ -417,7 +417,7 @@ async function refresh(){
     applyStatus(s);
     renderScreenMode();
     if(!editingDirty){
-      $('drm').value = cfg.drm_card || 'card1';
+      $('drm').value = cfg.drm_card || 'card0';
       $('autostart').checked = !!cfg.autostart;
       renderProgs(cfg.programs || []);
     }
@@ -503,7 +503,7 @@ async function refreshAudio(){
 async function refreshDrm(){
   try{
     const d = await api('/api/drm'); if(!d.ok) return;
-    const el = $('drm'), cur = el.value || 'card1';
+    const el = $('drm'), cur = el.value || 'card0';
     el.innerHTML = '';
     (d.cards||[]).forEach(c=>{
       const o = document.createElement('option'); o.value = c.name;
@@ -694,7 +694,7 @@ $('progs').addEventListener('input', markDirty);
 $('progs').addEventListener('change', markDirty);
 async function saveAll(msgEl, okMsg){
   msgEl = msgEl || $('msg2');
-  const body = { programs: collect(), drm_card: $('drm').value.trim()||'card1', autostart: $('autostart').checked };
+  const body = { programs: collect(), drm_card: $('drm').value.trim()||'card0', autostart: $('autostart').checked };
   let r;
   try { r = await api('/api/programs', body); }
   catch(e){ toast(msgEl, '保存失败: '+e.message); return false; }
