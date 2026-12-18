@@ -95,9 +95,10 @@ def _ensure_display_pulse():
     try:
         os.makedirs(d, exist_ok=True)
         # 私有 pipewire 栈的 socket 就在本目录，Chromium 直接可见；
-        # 若存在旧软链（指向 /run/user/0 或别的 runtime）先删掉，避免自环/死链。
+        # 只删旧软链（指向 /run/user/0 或别的 runtime），绝不能删真实 socket：
+        # 否则内核仍在监听但文件节点消失，pactl 会报 Connection refused。
         if active == "/run/through-desktop-xdg":
-            if os.path.islink(link) or os.path.lexists(link):
+            if os.path.islink(link):
                 os.unlink(link)
             return
         target = os.path.join(active, "pulse", "native")
@@ -268,6 +269,12 @@ def action_write_unit():
     shutil.move(tmp, UNIT)
     # 私有音频栈：root 运行的 pipewire 三件套，socket 固定在应用 runtime dir，
     # 不依赖任何登录会话（与 kodi 的系统级直通思路一致）。
+    old_audio = ""
+    if os.path.exists(AUDIO_UNIT):
+        try:
+            old_audio = open(AUDIO_UNIT, encoding="utf-8").read()
+        except OSError:
+            pass
     audio_unit = """[Unit]
 Description=直通桌面 私有音频服务 (PipeWire)
 After=systemd-user-sessions.service
@@ -296,7 +303,10 @@ WantedBy=multi-user.target
     shutil.move(au_tmp, AUDIO_UNIT)
     run(["systemctl", "daemon-reload"])
     run(["systemctl", "enable", "through-desktop-audio.service"], check=False)
-    run(["systemctl", "restart", "through-desktop-audio.service"], check=False)
+    # 保存程序/切换显示都会调用 write-unit；音频单元没变时不要重启音频栈，
+    # 否则会打断正在播放的声音并与切卡后的 audio-apply 产生竞态。
+    if old_audio != audio_unit:
+        run(["systemctl", "restart", "through-desktop-audio.service"], check=False)
     print("unit written")
 
 
@@ -309,7 +319,11 @@ def action_display_on():
     sock = "/run/through-desktop-xdg/pulse/native"
     for _ in range(40):
         if os.path.exists(sock):
-            break
+            try:
+                if _pactl(["info"], check=False).returncode == 0:
+                    break
+            except Exception:
+                pass
         time.sleep(0.25)
     try:
         action_audio_apply()

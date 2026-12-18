@@ -16,23 +16,66 @@ if [ ! -S "$XDG/bus" ]; then
   /usr/bin/dbus-daemon --session --address="unix:path=$XDG/bus" --fork >/dev/null 2>&1 || true
 fi
 
-# 清理上次残留的 pipewire 原生 socket，避免占用
-rm -f "$XDG/pipewire-0" "$XDG/pipewire-0.lock" 2>/dev/null || true
+# 清理上次残留的原生 socket / pulse socket 与锁文件，避免 Address already in use
+rm -f "$XDG/pipewire-0" "$XDG/pipewire-0.lock" \
+      "$XDG/pulse/native" "$XDG/pulse/pid" 2>/dev/null || true
 
-# 启动三件套；脚本常驻由 systemd 管理（单实例，无需手动清理旧进程）。
+PW=""
+PWP=""
+WP=""
+cleanup(){
+  local p
+  for p in "$PWP" "$WP" "$PW"; do
+    [ -n "$p" ] && kill -TERM "$p" 2>/dev/null || true
+  done
+  sleep 1
+  for p in "$PWP" "$WP" "$PW"; do
+    [ -n "$p" ] && kill -KILL "$p" 2>/dev/null || true
+  done
+}
+trap cleanup EXIT
+trap 'exit 0' INT TERM
+
+# 先启动 pipewire，等原生 socket 就绪后再启动依赖它的进程；并发启动会让
+# pipewire-pulse / wireplumber 在管道还没建好时连接失败（Host is down）。
 /usr/bin/pipewire >"$XDG/pipewire.log" 2>&1 &
 PW=$!
-/usr/bin/pipewire-pulse >"$XDG/pipewire-pulse.log" 2>&1 &
+
+i=0
+while [ $i -lt 80 ]; do
+  [ -S "$XDG/pipewire-0" ] && break
+  kill -0 "$PW" 2>/dev/null || break
+  sleep 0.25
+  i=$((i+1))
+done
+if [ ! -S "$XDG/pipewire-0" ]; then
+  echo "pipewire socket not ready" >>"$XDG/pipewire.log" 2>&1
+  exit 1
+fi
+
+# 默认配置的 server.address=unix:native 在本机不会绑定到私有 runtime，
+# 生成一份显式 socket 路径的配置供 pipewire-pulse 使用。
+if ! grep -q 'unix:/run/through-desktop-xdg/pulse/native' "$XDG/pipewire-pulse.conf" 2>/dev/null; then
+  sed 's#unix:native#unix:/run/through-desktop-xdg/pulse/native#' \
+    /usr/share/pipewire/pipewire-pulse.conf > "$XDG/pipewire-pulse.conf" 2>/dev/null || true
+fi
+
+/usr/bin/pipewire-pulse -c "$XDG/pipewire-pulse.conf" >"$XDG/pipewire-pulse.log" 2>&1 &
 PWP=$!
 /usr/bin/wireplumber >"$XDG/wireplumber.log" 2>&1 &
 WP=$!
 
-cleanup(){
-  kill -TERM "$PWP" "$WP" "$PW" 2>/dev/null || true
-  sleep 1
-  kill -KILL "$PWP" "$WP" "$PW" 2>/dev/null || true
-}
-trap cleanup EXIT INT TERM
+i=0
+while [ $i -lt 80 ]; do
+  [ -S "$XDG/pulse/native" ] && break
+  kill -0 "$PWP" 2>/dev/null || break
+  sleep 0.25
+  i=$((i+1))
+done
+if [ ! -S "$XDG/pulse/native" ]; then
+  echo "pulse socket not ready" >>"$XDG/pipewire-pulse.log" 2>&1
+  exit 1
+fi
 
 # 任一核心进程退出则整组退出，交由 systemd 重启。
 while true; do

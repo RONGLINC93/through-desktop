@@ -34,8 +34,14 @@ do_start(){
   [ -n "$uid" ] && [ "$uid" != "0" ] || { echo "应用专属用户不存在，请重装" > "${TRIM_TEMP_LOGFILE}"; return 1; }
   rm -f "$SOCK_PATH"
   cd "${TRIM_APPDEST}/server" || return 1
-  # 停用时会关闭私有音频服务；启用时先把它拉起(幂等)。
+  # 停用时会关闭私有音频服务；启用时先把它拉起(幂等)，并等 pulse socket
+  # 就绪，避免设置页刚打开时 /api/audio 读到空的声卡列表。
   systemctl start through-desktop-audio.service 2>/dev/null || true
+  local a=0
+  while [ $a -lt 40 ]; do
+    [ -S /run/through-desktop-xdg/pulse/native ] && break
+    sleep 0.25; a=$((a+1))
+  done
   log "starting server as ${APP_USER}"
   nohup setpriv --reuid="$APP_USER" --regid="$APP_GROUP" --init-groups -- \
     /usr/bin/env FKH_ETC="$FKH_ETC" FKH_VAR="$FKH_VAR" FKH_TARGET="$FKH_TARGET" \
