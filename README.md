@@ -22,13 +22,31 @@
 
 > 以下截图均来自真机，分辨率为 1920×1080 HDMI 输出。
 
+### 大屏
+
 | 大屏桌面 | 开始菜单 |
 | --- | --- |
 | ![大屏桌面](docs/screenshots/desktop.jpg) | ![开始菜单](docs/screenshots/start-menu.jpg) |
 
-![管理页程序列表](docs/screenshots/settings.jpg)
+### 设置页
 
-*管理页：程序列表与左侧导航，可添加网页/原生程序并扫描飞牛应用。*
+设置页左侧共有 7 个菜单，截图如下（实时预览图为避免递归已暂停预览流）：
+
+| 实时预览 | 程序列表 |
+| --- | --- |
+| ![实时预览](docs/screenshots/settings-preview.jpg) | ![程序列表](docs/screenshots/settings.jpg) |
+
+| 通用 | 显示输出 |
+| --- | --- |
+| ![通用](docs/screenshots/settings-general.jpg) | ![显示输出](docs/screenshots/settings-display.jpg) |
+
+| 声音输出 | 诊断 |
+| --- | --- |
+| ![声音输出](docs/screenshots/settings-audio.jpg) | ![诊断](docs/screenshots/settings-diagnostics.jpg) |
+
+| 关于 |
+| --- |
+| ![关于](docs/screenshots/settings-about.jpg) |
 
 ## 环境要求与安装
 
