@@ -41,6 +41,7 @@ if [ -S "$XDG/pulse/native" ]; then
 fi
 
 /usr/bin/chromium --kiosk --no-sandbox --no-first-run --no-default-browser-check \
+  --autoplay-policy=no-user-gesture-required \
   --disable-session-crashed-bubble --disable-dev-shm-usage \
   --remote-debugging-port="$PORT" --ozone-platform=wayland \
   --user-data-dir="$CHROME_HOME/chromium-profile" "$MENU" &
