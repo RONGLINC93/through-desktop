@@ -27,6 +27,15 @@ is_running(){
   fi
   return 1
 }
+# 勾选「开机自动打开大屏」时，启用应用也顺带拉起大屏服务；否则启用只起管理后端。
+maybe_start_display(){
+  local cfg="${FKH_ETC:-${TRIM_PKGETC}}/config.json" auto
+  [ -f "$cfg" ] || return 0
+  auto=$("$PY" -c 'import json,sys;print(json.load(open(sys.argv[1],encoding="utf-8")).get("autostart",False))' "$cfg" 2>/dev/null) || return 0
+  case "$auto" in
+    True|true|1) log "autostart on, starting display service"; systemctl start through-desktop.service 2>/dev/null || true ;;
+  esac
+}
 do_start(){
   is_running && return 0
   [ -f "${TRIM_APPDEST}/server/server.py" ] || { echo "应用文件缺失" > "${TRIM_TEMP_LOGFILE}"; return 1; }
@@ -51,10 +60,10 @@ do_start(){
   echo $! > "$PID_FILE"
   local i=0
   while [ $i -lt 20 ]; do
-    [ -S "$SOCK_PATH" ] && { log "server ready"; return 0; }
+    [ -S "$SOCK_PATH" ] && { log "server ready"; maybe_start_display; return 0; }
     sleep 0.5; i=$((i+1))
   done
-  is_running && return 0
+  is_running && { maybe_start_display; return 0; }
   echo "服务启动失败，请查看应用日志" > "${TRIM_TEMP_LOGFILE}"
   return 1
 }
