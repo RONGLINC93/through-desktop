@@ -336,6 +336,21 @@ def action_display_on():
     except Exception:
         pass
     run(["systemctl", "start", "through-desktop.service"])
+    # 首次开大屏时 Chromium 可能早于音频栈完成设备枚举，导致无声；
+    # 模式切换本来就会重新导航 kiosk 页面来修复这一点，这里在开屏后主动做一次。
+    try:
+        import wsclient
+        cfg = _load_cfg()
+        url = cfg.get("menu_url") or "http://127.0.0.1:8899/menu"
+        port = cfg.get("cdp_port", 9222)
+        for _ in range(20):
+            try:
+                wsclient.kiosk_navigate(url, port)
+                break
+            except Exception:
+                time.sleep(0.5)
+    except Exception:
+        pass
     print("display on")
 
 
