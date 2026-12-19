@@ -59,20 +59,25 @@ if ! fc-list 2>/dev/null | grep -qiE "noto color emoji|symbola"; then
   apt-get install -y -qq fonts-noto-color-emoji fonts-symbola >> "$LOG" 2>&1 || true
 fi
 
-# 5. 生成默认配置（保留已有）
+# 5. 生成默认配置（保留已有），并应用安装向导里的显示输出 / 自动开屏选择
 CFG="${ETC}/config.json"
-if [ ! -f "$CFG" ]; then
-  cat > "$CFG" <<'EOF'
-{
-  "version": 1,
-  "programs": [],
-  "drm_card": "card2",
-  "cdp_port": 9222,
-  "autostart": false,
-  "current": null
-}
-EOF
-fi
+/usr/bin/python3 - "$CFG" <<'PYEOF'
+import json, os, sys
+p = sys.argv[1]
+try:
+    cfg = json.load(open(p, encoding="utf-8"))
+except Exception:
+    cfg = {"version": 1, "programs": [], "drm_card": "card2",
+           "cdp_port": 9222, "autostart": False, "current": None}
+env = os.environ
+card = env.get("wizard_drm_card", "").strip()
+if card:
+    cfg["drm_card"] = card
+if "wizard_autostart" in env:
+    cfg["autostart"] = env["wizard_autostart"].strip().lower() in ("true", "1", "yes", "on")
+with open(p, "w", encoding="utf-8") as f:
+    json.dump(cfg, f, ensure_ascii=False, indent=2)
+PYEOF
 /usr/bin/python3 "$HELPER" write-unit >> "$LOG" 2>&1 || fail "写入 systemd 单元失败。"
 
 # 6. 开机自启开关：默认不启用，用户可在应用里打开

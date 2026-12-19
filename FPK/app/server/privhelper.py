@@ -178,6 +178,42 @@ def _default_sink():
     return ""
 
 
+def _move_sink_inputs(sink, runtime):
+    """Move existing playback streams to *sink* in the given runtime."""
+    p = _pactl(["list", "short", "sink-inputs"], check=False, runtime=runtime)
+    if p.returncode != 0:
+        return
+    for line in (p.stdout or "").splitlines():
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        idx, current = parts[0].strip(), parts[1].strip()
+        if idx and current != sink:
+            _pactl(["move-sink-input", idx, sink], check=False, runtime=runtime)
+
+
+def _apply_sink_config(sink):
+    """Make *sink* the default, unmute it, and move live streams onto it.
+
+    WirePlumber persists mute state, and changing the default sink alone does
+    not move streams that are already playing. Both must be applied so audio
+    follows the configured HDMI output without switching modes manually.
+    """
+    if not sink:
+        return
+    runtimes = []
+    for rt in (_active_pulse_runtime(), "/run/through-desktop-xdg"):
+        if rt not in runtimes:
+            runtimes.append(rt)
+    for runtime in runtimes:
+        try:
+            _pactl(["set-default-sink", sink], runtime=runtime)
+            _pactl(["set-sink-mute", sink, "0"], runtime=runtime)
+            _move_sink_inputs(sink, runtime)
+        except SystemExit:
+            pass
+
+
 def action_install_deps():
     """Install chromium + weston if missing. Idempotent."""
     need_root()
@@ -204,8 +240,8 @@ def _unit_content(cfg):
     # the seat. Chromium runs as root too, so it needs --no-sandbox.
     return """[Unit]
 Description=直通桌面 (Weston DRM + Chromium kiosk)
-After=systemd-user-sessions.service network-online.target
-Wants=network-online.target
+After=systemd-user-sessions.service network-online.target through-desktop-audio.service
+Wants=network-online.target through-desktop-audio.service
 
 [Service]
 Type=simple
@@ -336,21 +372,6 @@ def action_display_on():
     except Exception:
         pass
     run(["systemctl", "start", "through-desktop.service"])
-    # 首次开大屏时 Chromium 可能早于音频栈完成设备枚举，导致无声；
-    # 模式切换本来就会重新导航 kiosk 页面来修复这一点，这里在开屏后主动做一次。
-    try:
-        import wsclient
-        cfg = _load_cfg()
-        url = cfg.get("menu_url") or "http://127.0.0.1:8899/menu"
-        port = cfg.get("cdp_port", 9222)
-        for _ in range(20):
-            try:
-                wsclient.kiosk_navigate(url, port)
-                break
-            except Exception:
-                time.sleep(0.5)
-    except Exception:
-        pass
     print("display on")
 
 
@@ -373,7 +394,8 @@ def action_status():
 def action_kodi_on():
     need_root()
     run(["systemctl", "stop", "through-desktop.service"], check=False)
-    run(["systemctl", "start", "fnos-kodi.service"], check=False)
+    # 外部 Kodi 单元可能未安装；失败必须返回给调用方，不能假报启动成功。
+    run(["systemctl", "start", "fnos-kodi.service"])
     print("kodi on")
 
 
@@ -414,19 +436,7 @@ def action_audio_apply():
             time.sleep(0.25)
         else:
             sink = ""
-        if sink:
-            runtimes = []
-            for rt in (_active_pulse_runtime(), "/run/through-desktop-xdg"):
-                if rt not in runtimes:
-                    runtimes.append(rt)
-            for runtime in runtimes:
-                try:
-                    _pactl(["set-default-sink", sink], runtime=runtime)
-                    # WirePlumber 会持久化静音状态；开大屏/重新应用声音时显式取消静音，
-                    # 避免上次静音后下次启动直通桌面仍然无声。
-                    _pactl(["set-sink-mute", sink, "0"], runtime=runtime)
-                except SystemExit:
-                    pass
+        _apply_sink_config(sink)
     print("audio applied")
 
 
@@ -455,7 +465,7 @@ def action_audio_sink():
     need_root()
     if len(sys.argv) < 3:
         raise SystemExit("usage: privhelper.py audio-sink <sink>")
-    _pactl(["set-default-sink", _check_sink(sys.argv[2])])
+    _apply_sink_config(_check_sink(sys.argv[2]))
     print("sink set")
 
 

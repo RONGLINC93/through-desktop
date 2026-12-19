@@ -6,6 +6,7 @@ PORT="${DH_CDP_PORT:-9222}"
 MENU="${DH_MENU:-http://127.0.0.1:8899/menu}"
 XDG="/run/through-desktop-xdg"
 CHROME_HOME="${DH_CHROME_HOME:-/root/through-desktop}"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 mkdir -p "$XDG" "$CHROME_HOME"
 chmod 700 "$XDG"
@@ -28,11 +29,36 @@ while [ $i -lt 40 ]; do
   sleep 0.25; i=$((i+1))
 done
 
+# 应用中心直接拉起 through-desktop.service 时不会走 display-on；
+# 等私有音频 socket 就绪并重新应用配置，确保 Chromium 首次枚举就看到 HDMI。
+i=0
+while [ $i -lt 40 ]; do
+  [ -S "$XDG/pulse/native" ] && break
+  sleep 0.25; i=$((i+1))
+done
+if [ -S "$XDG/pulse/native" ]; then
+  /usr/bin/python3 "$SCRIPT_DIR/privhelper.py" audio-apply >/dev/null 2>&1 || true
+fi
+
 /usr/bin/chromium --kiosk --no-sandbox --no-first-run --no-default-browser-check \
   --disable-session-crashed-bubble --disable-dev-shm-usage \
   --remote-debugging-port="$PORT" --ozone-platform=wayland \
   --user-data-dir="$CHROME_HOME/chromium-profile" "$MENU" &
 CPID=$!
+
+# 首次开屏时 Chromium 可能早于私有音频栈完成设备枚举，导致无声；
+# 模式切换会重新导航 kiosk 页面来触发枚举，这里对所有启动路径统一做一次。
+/usr/bin/python3 - "$SCRIPT_DIR" "$MENU" "$PORT" <<'PY' || true
+import sys, time
+sys.path.insert(0, sys.argv[1])
+import wsclient
+for _ in range(20):
+    try:
+        wsclient.kiosk_navigate(sys.argv[2], int(sys.argv[3]))
+        break
+    except Exception:
+        time.sleep(0.5)
+PY
 
 cleanup(){
   kill -TERM "$CPID" "$WPID" 2>/dev/null || true

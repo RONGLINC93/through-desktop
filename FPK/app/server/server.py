@@ -729,6 +729,14 @@ def api_audio(payload=None):
     elif action == "sink":
         cfg["audio_sink"] = args[0]
     save_cfg(cfg)
+    # 切换声卡 profile 会重建 sink，旧默认设备/静音状态可能失效；
+    # 配置落盘后再统一应用一次，避免下次播放仍是哑的。
+    if action == "profile":
+        applied = sudo("audio-apply")
+        if not applied.get("ok"):
+            return {"ok": False,
+                    "error": "profile set but audio reapply failed: " +
+                    (applied.get("err") or applied.get("out") or "")}
     return {"ok": True}
 
 

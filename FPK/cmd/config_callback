@@ -13,7 +13,7 @@ env = os.environ
 if "wizard_drm_card" in env and env["wizard_drm_card"].strip():
     cfg["drm_card"] = env["wizard_drm_card"].strip()
 if "wizard_autostart" in env:
-    cfg["autostart"] = env["wizard_autostart"] == "true"
+    cfg["autostart"] = env["wizard_autostart"].strip().lower() in ("true", "1", "yes", "on")
 with open(p, "w", encoding="utf-8") as f:
     json.dump(cfg, f, ensure_ascii=False, indent=2)
 print("config updated")
