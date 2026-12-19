@@ -9,22 +9,21 @@
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
   .app { display:flex; min-height:100vh; }
-  .sidebar { width:320px; flex:none; background:var(--bg); border-right:1px solid var(--line);
-    display:flex; flex-direction:column; padding:28px 0 16px; position:sticky; top:0; height:100vh; }
-  .brand { display:flex; align-items:center; gap:9px; padding:0 20px 18px; font-weight:400; font-size:14px; line-height:1.2; }
+  .sidebar { width:212px; flex:none; background:var(--bg); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; padding:18px 12px; position:sticky; top:0; height:100vh; }
+  .brand { display:flex; align-items:center; gap:9px; padding:0 8px 18px; font-weight:600; font-size:16px; }
   .brand .mark { width:30px; height:30px; border-radius:9px; flex:none;
     background:linear-gradient(135deg,#2563eb,#60a5fa); display:flex; align-items:center; justify-content:center; }
   .brand .mark svg { width:18px; height:18px; fill:#fff; }
-  .brand small { display:none; }
-  .nav { display:flex; flex-direction:column; gap:2px; }
-  .nav::before { content:'系统'; padding:8px 20px 6px; font-size:12px; color:var(--mut); }
-  .nav-item { display:flex; align-items:center; gap:14px; width:100%; text-align:left;
-    background:transparent; color:var(--fg); padding:11px 20px; font-size:15px; font-weight:400; border-radius:0; }
-  .nav-item svg { width:20px; height:20px; flex:none; fill:none; stroke:currentColor;
+  .brand small { display:block; font-size:11px; color:var(--mut); font-weight:400; }
+  .nav { display:flex; flex-direction:column; gap:4px; }
+  .nav-item { display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+    background:transparent; color:var(--mut); padding:10px 12px; font-size:13px; font-weight:500; border-radius:0; }
+  .nav-item svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor;
     stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   .nav-item:hover { background:#2b2b2b; color:var(--fg); }
-  .nav-item.on { background:#2b2b2b; color:#ffffff; box-shadow:inset 4px 0 var(--acc); }
-  .side-foot { margin-top:auto; padding:12px 20px 0; border-top:1px solid var(--line);
+  .nav-item.on { background:#2b2b2b; color:#ffffff; box-shadow:inset 3px 0 var(--acc); }
+  .side-foot { margin-top:auto; padding:10px 8px 0; border-top:1px solid var(--line);
     font-size:12px; color:var(--mut); display:flex; align-items:center; gap:7px; }
   .main { flex:1; min-width:0; background:var(--card); }
   .main-head { max-width:1100px; padding:28px 32px 0; }
@@ -38,14 +37,19 @@
   .card:last-child { border-bottom:0; margin-bottom:0; }
   .card h2 { font-size:18px; margin:0 0 18px; font-weight:400; display:flex; align-items:center; gap:8px; }
   .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  button { border:0; border-radius:4px; padding:9px 15px; font-size:13px; cursor:pointer; background:var(--acc); color:#000000; font-weight:500; }
-  button.ghost { background:#3b3b3b; color:var(--fg); }
+  button { border:0; border-radius:2px; padding:6px 14px; font-size:13px; cursor:pointer; background:var(--acc); color:#000000; font-weight:400; transition:background .1s; }
+  button:hover:not(:disabled) { background:#8fb000; }
+  button:active:not(:disabled) { background:#7c9900; }
+  button.ghost { background:#2b2b2b; color:var(--fg); }
+  button.ghost:hover:not(:disabled) { background:#3b3b3b; }
   button.danger { background:#3b2424; color:#ff8a8a; }
+  button.danger:hover:not(:disabled) { background:#4a2a2a; }
   button:disabled { opacity:.5; cursor:not-allowed; }
-  button.sm { padding:6px 10px; font-size:12px; }
-  .badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 10px; border-radius:20px; background:#3b3b3b; color:var(--mut); }
-  .seg { display:inline-flex; gap:4px; background:#000000; border:1px solid var(--line); border-radius:9px; padding:4px; }
-  .seg button { background:transparent; color:var(--mut); padding:8px 18px; border-radius:6px; }
+  button.sm { padding:5px 10px; font-size:12px; }
+  .badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:3px 10px; border-radius:2px; background:#2b2b2b; color:var(--mut); }
+  .seg { display:inline-flex; gap:2px; background:#2b2b2b; border:0; border-radius:2px; padding:2px; }
+  .seg button { border:0; background:transparent; color:var(--fg); padding:6px 16px; border-radius:0; }
+  .seg button:hover:not(.on) { background:#2b2b2b; }
   .seg button.on { background:var(--acc); color:#000000; }
   .seg button:disabled { opacity:.7; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--mut); }
@@ -54,16 +58,44 @@
   table { width:100%; border-collapse:collapse; }
   th,td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); font-size:13px; }
   th { color:var(--mut); font-weight:500; font-size:12px; }
-  input,select { background:#000000; border:1px solid var(--line); color:var(--fg); border-radius:4px; padding:7px 9px; font-size:13px; width:100%; max-width:100%; text-overflow:ellipsis; }
+  input,select { background:#2b2b2b; border:0; color:var(--fg); border-radius:2px; padding:5px 8px; font-size:13px; width:100%; max-width:100%; text-overflow:ellipsis; }
+  select { max-width:320px; }
+  input:focus,select:focus { outline:1px solid var(--acc); outline-offset:0; }
   input.short { width:70px; }
+  input[type=checkbox]:not(.switch) { appearance:none; -webkit-appearance:none; position:relative; width:16px; height:16px; flex:none;
+    margin:0; padding:0; border:1px solid #8a8a8a; border-radius:2px; background:#1f1f1f; cursor:pointer; }
+  input[type=checkbox]:not(.switch):checked { background:var(--acc); border-color:var(--acc); }
+  input[type=checkbox]:not(.switch):checked::after { content:'✓'; position:absolute; left:3px; top:-2px; color:#000000; font-size:13px; font-weight:700; }
+  input[type=range] { appearance:none; -webkit-appearance:none; width:100%; max-width:180px; height:3px; border:0; border-radius:2px;
+    background:linear-gradient(to right,var(--acc) var(--fill,0%),#4a4a4a var(--fill,0%)); padding:0; cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:6px; height:20px; margin-top:-9px;
+    border:0; border-radius:3px; background:var(--acc); cursor:pointer; }
+  input[type=range]::-moz-range-track { height:3px; border:0; background:transparent; }
+  input[type=range]::-moz-range-thumb { width:6px; height:20px; border:0; border-radius:3px; background:var(--acc); cursor:pointer; }
+  .volume-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .volume-main { display:flex; flex-direction:column; gap:4px; flex:1 1 340px; min-width:0; max-width:340px; }
+  .volume-label { color:var(--fg); font-size:13px; }
+  .volume-slider { display:flex; align-items:center; gap:10px; }
+  .volume-slider svg { width:18px; height:18px; flex:none; color:var(--mut); }
+  .volume-slider input[type=range] { flex:1 1 auto; width:auto; max-width:180px; margin:0; }
+  .volume-slider span { min-width:36px; text-align:right; color:var(--fg); font-size:13px; }
+  .volume-mute { display:inline-flex; align-items:center; gap:5px; color:var(--mut); font-size:13px; white-space:nowrap; }
+  .volume-mute input { width:auto; flex:none; }
   .drm-field { display:flex; flex-direction:column; gap:4px; flex:1 1 320px; min-width:0; }
   .field { display:flex; flex-direction:column; gap:4px; flex:1 1 240px; min-width:0; }
+  .switch-row { display:flex; align-items:center; gap:10px; color:var(--fg); width:auto; }
+  input.switch { appearance:none; -webkit-appearance:none; position:relative; width:42px; height:22px; flex:none;
+    margin:0; padding:0; border:0; border-radius:12px; background:#3b3b3b; cursor:pointer; transition:background .15s; }
+  input.switch::before { content:''; position:absolute; left:3px; top:3px; width:16px; height:16px; border-radius:50%;
+    background:#ffffff; transition:transform .15s; }
+  input.switch:checked { background:var(--acc); }
+  input.switch:checked::before { transform:translateX(20px); background:#000000; }
   .drm-field select { width:100%; min-width:0; text-overflow:ellipsis; }
   .prog-edit { display:grid; grid-template-columns:34px 1.4fr 90px 2fr 60px 40px; gap:8px; align-items:center; margin-bottom:8px; }
   .prog-edit label { font-size:11px; color:var(--mut); display:block; margin-bottom:2px; }
   .hint { color:var(--mut); font-size:12px; margin-top:8px; }
   .msg { font-size:12px; margin-top:10px; min-height:18px; color:var(--warn); }
-  code { background:#000000; padding:2px 6px; border-radius:5px; color:#a4c400; font-size:12px; }
+  code { background:#1f1f1f; padding:2px 6px; border-radius:2px; color:#a4c400; font-size:12px; }
   /* installed-app scanner */
   .scanbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; padding:10px 12px;
     background:#000000; border:1px solid var(--line); border-radius:9px; }
@@ -113,7 +145,7 @@
   .pv-nm { font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .pv-tag { position:absolute; right:5px; top:5px; width:8px; height:8px; border-radius:50%;
     background:var(--ok); box-shadow:0 0 6px var(--ok); }
-  .pv-close { position:absolute; right:3px; bottom:3px; width:20px; height:20px; border-radius:6px;
+  .pv-close { position:absolute; right:3px; bottom:3px; width:20px; height:20px; border-radius:2px;
     background:#3b2424; color:#ff8a8a; font-size:12px; padding:0; line-height:20px; }
   .pv-meta { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--mut); margin-top:8px; }
   /* 模态框 */
@@ -124,9 +156,9 @@
     padding:20px; width:100%; max-width:460px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
   .modal.wide { max-width:640px; }
   .tabs { display:flex; gap:6px; border-bottom:1px solid var(--line); margin-bottom:18px; }
-  .tabs .tab { background:none; color:var(--mut); border-radius:7px 7px 0 0; border-bottom:2px solid transparent;
-    padding:9px 18px; font-size:13px; font-weight:500; }
-  .modal .tabs .tab { background:none; color:var(--mut); }
+  .tabs .tab { background:none; color:var(--mut); border:0; border-bottom:2px solid transparent; border-radius:2px 2px 0 0;
+    padding:8px 16px; font-size:13px; font-weight:400; }
+  .tabs .tab:hover { background:#2b2b2b; color:var(--fg); }
   .tabs .tab.on { color:var(--acc); border-bottom-color:var(--acc); }
   .tabpane { display:none; }
   .tabpane.on { display:block; }
@@ -139,7 +171,7 @@
     .app { display:block; }
     .sidebar { position:sticky; top:0; width:100%; height:auto; flex-direction:row; align-items:center;
       gap:8px; padding:8px 12px; border-right:0; border-bottom:1px solid var(--line); z-index:20; }
-    .brand { padding:0; flex:none; font-size:18px; }
+    .brand { padding:0; flex:none; font-size:14px; }
     .brand .mark { width:26px; height:26px; display:flex; }
     .brand small, .side-foot { display:none; }
     .nav { flex-direction:row; overflow-x:auto; flex:1; }
@@ -169,8 +201,8 @@
       <button class="nav-item" data-page="programs" title="程序列表">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>程序列表
       </button>
-      <button class="nav-item" data-page="status" title="显示状态">
-        <svg viewBox="0 0 24 24"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>显示状态
+      <button class="nav-item" data-page="status" title="通用">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>通用
       </button>
       <button class="nav-item" data-page="display" title="显示输出">
         <svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M7 8h10v3a5 5 0 0 1-10 0zM12 16v6"/></svg>显示输出
@@ -240,28 +272,22 @@
 
       <section class="page" data-page="status">
         <div class="card">
-          <h2>显示状态 <span class="badge"><span class="dot" id="dot"></span><span id="svc">-</span></span>
-            <span class="badge" id="winbadge" style="display:none">已打开 <b id="wincount">0</b> 个程序窗口</span></h2>
           <div class="row">
             <button id="btnDeps" class="ghost">安装浏览器/合成器</button>
+            <span class="badge" id="winbadge" style="display:none">已打开 <b id="wincount">0</b> 个程序窗口</span>
           </div>
-          <div class="row" style="margin-top:10px">
-            <label style="display:flex;align-items:center;gap:6px;color:var(--mut);width:auto"><input type="checkbox" id="autostart" style="width:auto"> 开机自动打开大屏</label>
-          </div>
-          <div class="hint">首次使用先点「安装浏览器/合成器」（装 chromium + weston，需联网约 150MB）。大屏开关、回到桌面、窗口控制和远程输入已统一放在「实时预览」里；显示器会切到 VT7 显示桌面，程序在桌面窗口内打开，点「回到桌面」或按 Esc 可返回。</div>
+          <div class="hint">首次使用先点「安装浏览器/合成器」（装 chromium + weston，需联网约 150MB）。</div>
           <div class="msg" id="msg1"></div>
         </div>
-      </section>
-
-      <section class="page" data-page="display">
         <div class="card">
-          <h2>显示输出</h2>
           <div class="row">
-            <label class="drm-field">显卡 / DRM 设备 <select id="drm"></select></label>
-            <button id="btnDrmRefresh" class="ghost">刷新显卡</button>
-            <span class="hint" style="margin:0">自动列出所有显卡，选中后立即保存并重启大屏</span>
+            <label class="switch-row">
+              <span>开机自动打开大屏</span>
+              <input type="checkbox" id="autostart" class="switch">
+            </label>
           </div>
-          <div class="msg" id="drmMsg"></div>
+          <div class="hint">启用后，应用启动时会自动打开大屏。大屏开关、回到桌面、窗口控制和远程输入已统一放在「实时预览」里；显示器会切到 VT7 显示桌面，程序在桌面窗口内打开，点「回到桌面」或按 Esc 可返回。</div>
+          <div class="msg" id="msgAutostart"></div>
         </div>
         <div class="card">
           <h2>大屏显示内容</h2>
@@ -276,22 +302,45 @@
         </div>
       </section>
 
+      <section class="page" data-page="display">
+        <div class="card">
+          <h2>显示输出</h2>
+          <div class="row">
+            <button id="btnDrmRefresh" class="ghost">刷新显卡</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="drm-field">显卡 / DRM 设备 <select id="drm"></select></label>
+          </div>
+          <div class="hint">自动列出所有显卡，选中后立即保存并重启大屏</div>
+          <div class="msg" id="drmMsg"></div>
+        </div>
+      </section>
+
       <section class="page" data-page="audio">
         <div class="card">
           <h2>声音输出</h2>
           <div class="row">
-            <label class="field">声卡输出配置 <select id="audioProfile"></select></label>
-            <label class="field">默认输出 <select id="audioSink"></select></label>
             <button id="btnAudioRefresh" class="ghost">刷新设备</button>
           </div>
           <div class="row" style="margin-top:10px">
-            <label style="width:auto;flex:1;display:flex;align-items:center;color:var(--mut)">音量
-              <input id="audioVolume" type="range" min="0" max="100" style="width:auto;flex:1;margin:0 8px">
-              <span id="audioVolText" style="color:var(--fg)">-</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;color:var(--mut);width:auto">
-              <input type="checkbox" id="audioMute" style="width:auto"> 静音
-            </label>
+            <label class="field">声卡输出配置 <select id="audioProfile"></select></label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="field">默认输出 <select id="audioSink"></select></label>
+          </div>
+          <div class="row volume-row" style="margin-top:10px">
+            <div class="volume-main">
+              <label class="volume-label" for="audioVolume">音量</label>
+              <div class="volume-slider">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>
+                  <path d="M17 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                <input id="audioVolume" type="range" min="0" max="100">
+                <span id="audioVolText">-</span>
+                <label class="volume-mute"><input type="checkbox" id="audioMute"> 静音</label>
+              </div>
+            </div>
           </div>
           <div class="hint" id="audioHint">选择 HDMI 输出后立即生效，并随大屏启动自动恢复。</div>
           <div class="msg" id="msg3"></div>
@@ -366,7 +415,7 @@ if (NO_PREVIEW) document.querySelectorAll('[data-page="preview"]').forEach(el =>
 const PAGES = {
   preview:  {title:'实时预览', sub:'点击画面可远程操作大屏；程序控制可直接打开或关闭程序与桌面图标。'},
   programs: {title:'程序列表', sub:'自定义大屏菜单里的程序，或从飞牛应用中心扫描快速添加。'},
-  status:   {title:'显示状态', sub:'安装依赖、查看大屏服务与窗口状态。'},
+  status:   {title:'通用', sub:'安装依赖、设置开机启动和大屏显示内容。'},
   display:  {title:'显示输出', sub:'选择已连接的显卡接口作为大屏输出。'},
   audio:    {title:'声音输出', sub:'选择 HDMI 或模拟输出，并调整音量。'}
 };
@@ -401,8 +450,6 @@ async function api(path, body){
 function applyStatus(s){
   $('ver').textContent = s.version || '-';
   const active = s.display && s.display.service === 'active';
-  $('svc').textContent = active ? (s.display.cdp_ready ? '运行中 · 菜单就绪' : '运行中 · 浏览器启动中') : '已关闭';
-  $('dot').className = 'dot ' + (active ? 'on' : 'off');
   $('sideDot').className = 'dot ' + (active ? 'on' : 'off');
   $('sideSvc').textContent = active ? '大屏运行中' : '大屏已关闭';
   const wins = s.windows || [];
@@ -484,6 +531,10 @@ function renderProgs(progs){
   });
 }
 function esc(s){ return String(s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function setAudioVolumeUI(v){
+  $('audioVolText').textContent = v + '%';
+  $('audioVolume').style.setProperty('--fill', v + '%');
+}
 
 async function refreshAudio(){
   try{
@@ -516,7 +567,7 @@ async function refreshAudio(){
     });
     if(!(a.sinks||[]).length) sk.innerHTML = '<option>无可用输出</option>';
     const s = (a.sinks||[]).find(x=>x.name === sk.value) || (a.sinks||[])[0];
-    if(s){ $('audioVolume').value = s.volume; $('audioVolText').textContent = s.volume + '%'; $('audioMute').checked = s.mute; }
+    if(s){ $('audioVolume').value = s.volume; setAudioVolumeUI(s.volume); $('audioMute').checked = s.mute; }
   }catch(e){ toast($('msg3'), '音频状态读取失败: ' + e.message); }
 }
 
@@ -549,7 +600,7 @@ $('audioSink').onchange = async e => {
   toast($('msg3'), r.ok ? '默认输出已切换' : ('设置失败: ' + (r.error||'')));
   refreshAudio();
 };
-$('audioVolume').oninput = e => { $('audioVolText').textContent = e.target.value + '%'; };
+$('audioVolume').oninput = e => setAudioVolumeUI(e.target.value);
 $('audioVolume').onchange = async e => {
   const r = await api('/api/audio', {action:'volume', sink:$('audioSink').value, volume:+e.target.value});
   toast($('msg3'), r.ok ? '音量已设置' : ('设置失败: ' + (r.error||'')));
@@ -888,7 +939,7 @@ $('pvWinMin').onclick=()=>pvWinAction('minimize','已最小化到桌面');
 $('drm').addEventListener('input', markDirty);
 // 显示输出是离散选择：选中即保存并重启大屏，不依赖单独的保存按钮。
 $('drm').addEventListener('change', () => saveAll($('drmMsg'), '显示输出已保存并重启大屏'));
-$('autostart').addEventListener('change', () => saveAll($('msg1'), '开机自动打开大屏设置已保存'));
+$('autostart').addEventListener('change', () => saveAll($('msgAutostart'), '开机自动打开大屏设置已保存'));
 
 refreshDrm();
 refresh();
