@@ -74,9 +74,7 @@
   .scanrow .st.run { color:var(--ok); }
   .scanrow .url { font-size:11px; color:var(--mut); flex:none; max-width:46%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .scanrow.added { opacity:.5; }
-  .scanfoot { display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-    background:var(--card);
-    padding:10px 0 4px; margin-top:6px; border-top:1px solid var(--line); }
+  .scanfoot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   /* 实时预览：已从独立预览页移入设置页 */
   .pv-grid { display:grid; grid-template-columns:1fr; gap:16px; align-items:start; }
   .pv-screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:16/9;
@@ -314,7 +312,7 @@
         <span class="lead" id="scanLead">扫描后勾选应用，一键加入程序列表</span>
       </div>
       <div class="scanlist" id="scanList" style="max-height:300px"></div>
-      <div class="acts"><button class="ghost" id="installedCancel">关闭</button></div>
+      <div class="acts" id="installedFoot"><button class="ghost" id="installedCancel">关闭</button></div>
     </div>
     <!-- 自定义：手动填写 -->
     <div class="tabpane" id="paneCustom">
@@ -593,6 +591,7 @@ $('btnAdd').onclick = () => {
   $('mfMsg').textContent='';
   // 重置扫描区：清空结果、收起列表
   $('scanList').innerHTML=''; $('scanList').classList.remove('on');
+  $('installedFoot').querySelectorAll('.scanfoot').forEach(el=>el.remove());
   $('scanLead').textContent='扫描后勾选应用，一键加入程序列表';
   switchTab('installed');  // 每次打开默认「已安装」
   openMask('addMask');
@@ -625,6 +624,7 @@ async function doScan(){
     scannedApps = r.apps || [];
     const box = $('scanList');
     box.innerHTML = '';
+    $('installedFoot').querySelectorAll('.scanfoot').forEach(el=>el.remove());
     if(!scannedApps.length){
       box.innerHTML = '<div class="hint">未扫描到可添加的应用。</div>';
       box.classList.add('on');
@@ -655,7 +655,7 @@ async function doScan(){
       if(cb) cb.onchange = () => upd();
       box.appendChild(row);
     });
-    box.appendChild(head);  // 操作栏放列表下方
+    $('installedFoot').insertBefore(head, $('installedCancel'));  // 操作栏放在弹窗底部、滚动列表外
     box.classList.add('on');
     const count = () => box.querySelectorAll('input[data-scan]:checked').length;
     const upd = () => { $('scanCount').textContent = '已选 '+count()+' 个'; };

@@ -18,4 +18,13 @@ with open(p, "w", encoding="utf-8") as f:
     json.dump(cfg, f, ensure_ascii=False, indent=2)
 print("config updated")
 PYEOF
+# 向导/配置变更写回后重建 systemd 单元，让 autostart、DRM 选择立即生效
+APPDEST="${TRIM_APPDEST:-/vol1/@appcenter/through-desktop}"
+HELPER="${APPDEST}/server/privhelper.py"
+if [ -f "$HELPER" ]; then
+  export DH_USER="${TRIM_USERNAME:-through-desktop}" DH_GROUP="${TRIM_GROUPNAME:-through-desktop}" \
+         DH_TARGET="$APPDEST" DH_VAR="${TRIM_PKGVAR:-/vol1/@appdata/through-desktop}" \
+         DH_ETC="${TRIM_PKGETC:-/vol1/@appconf/through-desktop}"
+  /usr/bin/python3 "$HELPER" write-unit >/dev/null 2>&1 || true
+fi
 exit 0

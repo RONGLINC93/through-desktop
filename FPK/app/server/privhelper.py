@@ -303,6 +303,12 @@ WantedBy=multi-user.target
     shutil.move(au_tmp, AUDIO_UNIT)
     run(["systemctl", "daemon-reload"])
     run(["systemctl", "enable", "through-desktop-audio.service"], check=False)
+    # 开机自动打开大屏：按配置启用/禁用显示服务的开机自启。只改开机行为，
+    # 不立即 start/stop，避免保存程序列表时打断当前正在显示的大屏。
+    if cfg.get("autostart"):
+        run(["systemctl", "enable", "through-desktop.service"], check=False)
+    else:
+        run(["systemctl", "disable", "through-desktop.service"], check=False)
     # 保存程序/切换显示都会调用 write-unit；音频单元没变时不要重启音频栈，
     # 否则会打断正在播放的声音并与切卡后的 audio-apply 产生竞态。
     if old_audio != audio_unit:
