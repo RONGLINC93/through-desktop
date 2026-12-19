@@ -220,6 +220,9 @@
       <button class="nav-item" data-page="diagnostics" title="诊断">
         <svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>诊断
       </button>
+      <button class="nav-item" data-page="about" title="关于">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>关于
+      </button>
     </nav>
     <div class="side-foot"><span class="dot" id="sideDot"></span><span id="sideSvc">-</span></div>
   </aside>
@@ -368,6 +371,16 @@
           <div class="hint">扫描运行环境与依赖；异常项可点击右侧按钮修复，修复后会自动重新扫描。</div>
         </div>
       </section>
+
+      <section class="page" data-page="about">
+        <div class="card">
+          <h2>关于</h2>
+          <div class="hint" style="margin-bottom:14px">直通桌面把 NAS 上的程序集中到大屏：Weston 通过 DRM 直出 HDMI，Chromium 全屏承载网页应用，支持遥控器与鼠标操作。这里可以管理程序、实时预览大屏、切换显示与声音输出，并查看运行状态。</div>
+          <div class="row"><span>开发者：</span><a href="https://github.com/RONGLINC93" target="_blank" rel="noopener">RONGLINC93</a></div>
+          <div class="row"><span>版本：</span><span id="aboutVer">-</span></div>
+          <div class="hint">项目地址：<a href="https://github.com/RONGLINC93" target="_blank" rel="noopener">github.com/RONGLINC93</a></div>
+        </div>
+      </section>
     </div>
   </main>
 </div>
@@ -440,7 +453,8 @@ const PAGES = {
   status:   {title:'通用', sub:'安装依赖、设置开机启动和大屏显示内容。'},
   display:  {title:'显示输出', sub:'选择已连接的显卡接口作为大屏输出。'},
   audio:    {title:'声音输出', sub:'选择 HDMI 或模拟输出，并调整音量。'},
-  diagnostics: {title:'诊断', sub:'扫描运行环境与依赖，异常项可点击修复。'}
+  diagnostics: {title:'诊断', sub:'扫描运行环境与依赖，异常项可点击修复。'},
+  about:    {title:'关于', sub:'本软件介绍与开发者信息。'}
 };
 function switchPage(name){
   const m = PAGES[name] || PAGES[NO_PREVIEW ? 'programs' : 'preview'];
@@ -473,6 +487,7 @@ async function api(path, body){
 // 只更新运行状态显示，不触碰任何可编辑的输入框。
 function applyStatus(s){
   $('ver').textContent = s.version || '-';
+  $('aboutVer').textContent = s.version || '-';
   const active = s.display && s.display.service === 'active';
   $('sideDot').className = 'dot ' + (active ? 'on' : 'off');
   $('sideSvc').textContent = active ? '大屏运行中' : '大屏已关闭';

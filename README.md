@@ -18,6 +18,18 @@
 - **声音输出独立运行**：root 级 `through-desktop-audio.service` 提供私有 PipeWire 栈，不依赖任何登录用户会话；设置页可选择声卡 profile、默认输出、音量与静音。
 - 服务经飞牛统一网关的 Unix socket 暴露（前缀 `/app/through-desktop`），**不占用独立对外 TCP 端口**。
 
+## 截图
+
+> 以下截图均来自真机，分辨率为 1920×1080 HDMI 输出。
+
+| 大屏桌面 | 开始菜单 |
+| --- | --- |
+| ![大屏桌面](docs/screenshots/desktop.jpg) | ![开始菜单](docs/screenshots/start-menu.jpg) |
+
+![管理页程序列表](docs/screenshots/settings.jpg)
+
+*管理页：程序列表与左侧导航，可添加网页/原生程序并扫描飞牛应用。*
+
 ## 环境要求与安装
 
 1. x86 设备，已用 HDMI/DP 接好显示器或电视。
