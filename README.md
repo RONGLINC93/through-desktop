@@ -26,7 +26,7 @@
    - **显示输出设备（DRM 节点）**：默认 `card2`，需与实际接显示器的显卡节点一致。
    - **开机自动打开大屏**：默认关闭。
 
-应用专属用户 `through-desktop` 由飞牛应用中心创建，安装回调再把它加入 `video render audio input` 组、写入受限 sudoers 白名单 `/etc/sudoers.d/through-desktop`、生成 `config.json`、写入 `through-desktop.service` 与 `through-desktop-audio.service` systemd 单元。音频由 root 私有 PipeWire 栈提供，不会修改其它登录用户的 `audio` 组或 `loginctl` linger 设置；在应用中心停用应用会一并停止这两个服务。
+应用专属用户 `through-desktop` 由飞牛应用中心创建，安装回调再把它加入 `video render audio input` 组、写入受限 sudoers 白名单 `/etc/sudoers.d/through-desktop`、生成 `config.json`、写入 `through-desktop.service` 与 `through-desktop-audio.service` systemd 单元。音频由 root 私有 PipeWire 栈提供，不会修改其它登录用户的 `audio` 组或 `loginctl` linger 设置；在应用中心停用应用会一并停止这两个服务。卸载时应用中心会弹出选项，可选择是否同时删除程序列表、天气、最近使用等数据（默认保留，便于重装恢复）；仅卸载应用本身不会移除 chromium / weston 系统组件。
 
 ## 使用
 

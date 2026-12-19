@@ -64,11 +64,25 @@ rm -f /etc/sudoers.d/through-desktop
 systemctl daemon-reload
 /bin/chvt 1 2>/dev/null || true
 systemctl --no-block start getty@tty1.service 2>/dev/null || true
-for d in "${TRIM_PKGETC:-}" "${TRIM_PKGVAR:-}"; do
-  case "$d" in
-    */through-desktop|*/through-desktop/*) [ -n "$d" ] && [ -d "$d" ] && rm -rf "$d" 2>/dev/null || true ;;
-    *) say "跳过未识别目录: ${d:-<空>}" ;;
-  esac
-done
+# 按卸载向导选择决定是否删除用户数据（配置/日志）。默认保留，避免误删。
+# 向导字段 wizard_delete_data：飞牛 switch 传 "true"/"false"；
+# 也兼容官方文档推荐的 wizard_data_action（delete/keep）。
+data_action="${wizard_data_action:-}"
+delete_data="${wizard_delete_data:-}"
+case "$data_action" in
+  delete|true|1) delete_data="true" ;;
+  keep|false|0)  delete_data="false" ;;
+esac
+if [ "$delete_data" = "true" ]; then
+  for d in "${TRIM_PKGETC:-}" "${TRIM_PKGVAR:-}"; do
+    case "$d" in
+      */through-desktop|*/through-desktop/*) [ -n "$d" ] && [ -d "$d" ] && rm -rf "$d" 2>/dev/null || true ;;
+      *) say "跳过未识别目录: ${d:-<空>}" ;;
+    esac
+  done
+  say "已按选择删除用户数据（配置与日志）"
+else
+  say "已按选择保留用户数据，配置在 ${TRIM_PKGETC:-<未设置>}，重新安装后可恢复"
+fi
 say "through-desktop 已卸载：启动项与授权已移除，chromium/weston 系统包保留"
 exit 0
