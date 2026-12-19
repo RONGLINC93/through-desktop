@@ -95,6 +95,13 @@
   .prog-edit label { font-size:11px; color:var(--mut); display:block; margin-bottom:2px; }
   .hint { color:var(--mut); font-size:12px; margin-top:8px; }
   .msg { font-size:12px; margin-top:10px; min-height:18px; color:var(--warn); }
+  .diag-list { margin-top:12px; }
+  .diag-row { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid var(--line); }
+  .diag-row:last-child { border-bottom:0; }
+  .diag-name { flex:0 0 150px; font-size:13px; }
+  .diag-detail { flex:1; min-width:0; color:var(--mut); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .diag-fix, .diag-none { flex:none; min-width:62px; text-align:center; }
+  .diag-fix { padding:4px 10px; font-size:12px; }
   code { background:#1f1f1f; padding:2px 6px; border-radius:2px; color:#a4c400; font-size:12px; }
   /* installed-app scanner */
   .scanbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; padding:10px 12px;
@@ -209,6 +216,9 @@
       </button>
       <button class="nav-item" data-page="audio" title="声音输出">
         <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg>声音输出
+      </button>
+      <button class="nav-item" data-page="diagnostics" title="诊断">
+        <svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>诊断
       </button>
     </nav>
     <div class="side-foot"><span class="dot" id="sideDot"></span><span id="sideSvc">-</span></div>
@@ -346,6 +356,18 @@
           <div class="msg" id="msg3"></div>
         </div>
       </section>
+
+      <section class="page" data-page="diagnostics">
+        <div class="card">
+          <h2>诊断 <span class="badge" id="diagSummary">未扫描</span></h2>
+          <div class="row">
+            <button id="btnDiagScan">开始扫描</button>
+          </div>
+          <div class="msg" id="diagMsg"></div>
+          <div class="diag-list" id="diagList"></div>
+          <div class="hint">扫描运行环境与依赖；异常项可点击右侧按钮修复，修复后会自动重新扫描。</div>
+        </div>
+      </section>
     </div>
   </main>
 </div>
@@ -417,7 +439,8 @@ const PAGES = {
   programs: {title:'程序列表', sub:'自定义大屏菜单里的程序，或从飞牛应用中心扫描快速添加。'},
   status:   {title:'通用', sub:'安装依赖、设置开机启动和大屏显示内容。'},
   display:  {title:'显示输出', sub:'选择已连接的显卡接口作为大屏输出。'},
-  audio:    {title:'声音输出', sub:'选择 HDMI 或模拟输出，并调整音量。'}
+  audio:    {title:'声音输出', sub:'选择 HDMI 或模拟输出，并调整音量。'},
+  diagnostics: {title:'诊断', sub:'扫描运行环境与依赖，异常项可点击修复。'}
 };
 function switchPage(name){
   const m = PAGES[name] || PAGES[NO_PREVIEW ? 'programs' : 'preview'];
@@ -427,6 +450,7 @@ function switchPage(name){
   $('pageSub').textContent = m.sub;
   // 每次切到声音页都重新拉取，避免页面加载时后端未就绪导致下拉一直空着。
   if(name === 'audio') refreshAudio();
+  if(name === 'diagnostics' && !diagScanned) scanDiagnostics();
   const img = $('pvScreen'), box = $('pvScreenBox');
   if(name === 'preview'){
     pvStartStream();
@@ -570,6 +594,58 @@ async function refreshAudio(){
     if(s){ $('audioVolume').value = s.volume; setAudioVolumeUI(s.volume); $('audioMute').checked = s.mute; }
   }catch(e){ toast($('msg3'), '音频状态读取失败: ' + e.message); }
 }
+
+// ---- diagnostics ----
+let diagScanned = false;
+let diagItems = [];
+function renderDiagnostics(r){
+  const box = $('diagList');
+  box.innerHTML = '';
+  diagItems = r.items || [];
+  $('diagSummary').textContent = '共 ' + diagItems.length + ' 项，异常 ' + ((r.summary && r.summary.failed) || 0) + ' 项';
+  if(!diagItems.length){
+    box.innerHTML = '<div class="hint">没有诊断结果。</div>';
+    return;
+  }
+  diagItems.forEach((it, i)=>{
+    const row = document.createElement('div');
+    row.className = 'diag-row';
+    row.innerHTML =
+      '<span class="dot ' + (it.ok ? 'on' : 'off') + '"></span>' +
+      '<span class="diag-name">' + esc(it.label) + '</span>' +
+      '<span class="diag-detail" title="' + esc(it.detail) + '">' + esc(it.detail) + '</span>' +
+      (it.fix ? '<button class="ghost diag-fix" data-i="' + i + '">' + esc(it.fix_label || '修复') + '</button>' : '<span class="diag-none"></span>');
+    box.appendChild(row);
+  });
+  box.querySelectorAll('.diag-fix').forEach(b => { b.onclick = () => fixDiagnostic(+b.dataset.i); });
+}
+async function scanDiagnostics(){
+  toast($('diagMsg'), '正在扫描…');
+  $('btnDiagScan').disabled = true;
+  try{
+    const r = await api('/api/diagnostics');
+    if(!r.ok){ toast($('diagMsg'), '扫描失败: ' + (r.error || '未知错误')); return; }
+    renderDiagnostics(r);
+    diagScanned = true;
+    toast($('diagMsg'), r.summary.failed ? ('发现 ' + r.summary.failed + ' 项异常，可修复项点右侧按钮') : '全部正常');
+  }catch(e){ toast($('diagMsg'), '扫描失败: ' + e.message); }
+  finally{ $('btnDiagScan').disabled = false; }
+}
+async function fixDiagnostic(i){
+  const it = diagItems[i];
+  if(!it || !it.fix) return;
+  toast($('diagMsg'), '正在修复「' + it.label + '」…');
+  try{
+    const pid = String(it.id || '').startsWith('prog:') ? String(it.id).slice(5) : it.id;
+    const r = await api('/api/diagnostics/fix', {action:it.fix, id:pid});
+    toast($('diagMsg'), r.ok ? '修复完成，正在重新扫描…' : ('修复失败: ' + (r.error || r.err || r.out || '')));
+    if(r.ok){
+      diagScanned = false;
+      setTimeout(scanDiagnostics, 1200);
+    }
+  }catch(e){ toast($('diagMsg'), '修复失败: ' + e.message); }
+}
+$('btnDiagScan').onclick = scanDiagnostics;
 
 async function refreshDrm(){
   try{

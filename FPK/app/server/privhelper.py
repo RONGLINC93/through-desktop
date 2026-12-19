@@ -407,6 +407,9 @@ def action_audio_apply():
             for runtime in runtimes:
                 try:
                     _pactl(["set-default-sink", sink], runtime=runtime)
+                    # WirePlumber 会持久化静音状态；开大屏/重新应用声音时显式取消静音，
+                    # 避免上次静音后下次启动直通桌面仍然无声。
+                    _pactl(["set-sink-mute", sink, "0"], runtime=runtime)
                 except SystemExit:
                     pass
     print("audio applied")

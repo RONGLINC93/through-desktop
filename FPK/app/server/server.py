@@ -13,6 +13,7 @@ import mimetypes
 import re
 import os
 import platform
+import shutil
 import socket
 import socketserver
 import subprocess
@@ -771,6 +772,98 @@ def api_drm():
     return {"ok": True, "cards": cards}
 
 
+def _diag_item(iid, label, ok, detail, fix=None, fix_label="修复"):
+    return {"id": iid, "label": label, "ok": bool(ok), "detail": str(detail),
+            "fix": fix, "fix_label": fix_label}
+
+
+def api_diagnostics():
+    """Read-only health scan for runtime dependencies and services."""
+    cfg = load_cfg()
+    items = []
+    missing = []
+    for name in ("chromium", "weston"):
+        if not (shutil.which(name) or os.path.exists("/usr/bin/" + name)):
+            missing.append(name)
+    items.append(_diag_item("deps", "浏览器与合成器", not missing,
+                            "已安装 chromium、weston" if not missing else "缺少：" + "、".join(missing),
+                            "install_deps" if missing else None, "安装依赖"))
+
+    active = service_active()
+    items.append(_diag_item("service", "管理服务", active == "active",
+                            "through-desktop.service：" + active, None))
+
+    try:
+        tabs = wsclient.cdp_targets(cfg.get("cdp_port", CDP_PORT))
+        cdp_ok, cdp_detail = True, "CDP 就绪（%d 个页面）" % len(tabs)
+    except Exception as e:
+        cdp_ok, cdp_detail = False, str(e)
+    items.append(_diag_item("cdp", "大屏调试通道", cdp_ok, cdp_detail,
+                            "display_on" if not cdp_ok else None, "重启大屏"))
+
+    r = sudo("audio-list")
+    try:
+        audio = json.loads((r.get("out") or "").strip().splitlines()[-1])
+        audio_ok = bool(r.get("ok")) and bool(audio.get("ok"))
+        audio_detail = ("发现 %d 个输出设备" % len(audio.get("sinks") or [])
+                        if audio_ok else (audio.get("error") or "读取失败"))
+    except Exception as e:
+        audio_ok = False
+        audio_detail = str(e) or (r.get("err") or "读取失败")
+    items.append(_diag_item("audio", "音频设备", audio_ok, audio_detail,
+                            "audio_apply" if not audio_ok else None, "重新应用声音"))
+
+    d = api_drm()
+    card_name = cfg.get("drm_card", "")
+    card = next((c for c in (d.get("cards") or []) if c.get("name") == card_name), None)
+    if not d.get("ok"):
+        drm_ok, drm_detail = False, d.get("error") or "读取显卡失败"
+    elif not card:
+        drm_ok, drm_detail = False, "未找到当前配置 %s" % card_name
+    elif not card.get("connected"):
+        drm_ok, drm_detail = False, "%s 无已连接接口" % card_name
+    else:
+        ports = [p["name"] for p in card.get("ports", []) if p.get("status") == "connected"]
+        drm_ok, drm_detail = True, "%s 已连接：%s" % (card_name, "、".join(ports))
+    items.append(_diag_item("drm", "显示输出", drm_ok, drm_detail, None))
+
+    want = bool(cfg.get("autostart"))
+    try:
+        p = subprocess.run(["systemctl", "is-enabled", "through-desktop.service"],
+                           capture_output=True, text=True, timeout=5)
+        actual = str(p.stdout or "").strip().startswith("enabled")
+        auto_detail = "期望=%s，实际=%s" % ("开启" if want else "关闭", "开启" if actual else "关闭")
+    except Exception as e:
+        actual, auto_detail = False, str(e)
+    auto_ok = want == actual
+    items.append(_diag_item("autostart", "开机自启", auto_ok, auto_detail,
+                            "write_unit" if not auto_ok else None, "重建服务单元"))
+
+    failed = sum(1 for it in items if not it["ok"])
+    return {"ok": True, "items": items,
+            "summary": {"total": len(items), "failed": failed,
+                        "time": time.strftime("%Y-%m-%d %H:%M:%S")}}
+
+
+def api_diagnostics_fix(payload):
+    action = str(payload.get("action") or "")
+    if action == "install_deps":
+        r, label = sudo("install-deps"), "依赖安装"
+    elif action == "write_unit":
+        r, label = sudo("write-unit"), "服务单元重建"
+    elif action == "display_on":
+        r, label = sudo("display-on"), "大屏重启"
+    elif action == "audio_apply":
+        r, label = sudo("audio-apply"), "声音设置重新应用"
+    else:
+        return {"ok": False, "error": "未知修复动作"}
+    if r.get("ok"):
+        notify("诊断修复", label + "完成")
+    result = dict(r)
+    result["action"] = action
+    return result
+
+
 def api_network():
     """List network interfaces with IPv4/IPv6 addresses for the taskbar popup."""
     ip_bin = "/usr/bin/ip" if os.path.exists("/usr/bin/ip") else "ip"
@@ -1352,6 +1445,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._stream()
             if path == "/api/status":
                 return self._send(200, api_status())
+            if path == "/api/diagnostics":
+                return self._send(200, api_diagnostics())
             if path == "/api/screenshot":
                 return self._send(200, api_screenshot())
             if path == "/api/config":
@@ -1420,6 +1515,8 @@ class Handler(BaseHTTPRequestHandler):
                 if r.get("ok"):
                     notify("系统维护", "依赖安装完成")
                 return self._send(200, r)
+            if path == "/api/diagnostics/fix":
+                return self._send(200, api_diagnostics_fix(payload))
             if path == "/api/notifications":
                 return self._send(200, api_notifications_post(payload))
             if path == "/api/trash":
