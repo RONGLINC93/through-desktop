@@ -120,13 +120,13 @@
   .scanfoot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   /* 实时预览：已从独立预览页移入设置页 */
   .pv-grid { display:grid; grid-template-columns:1fr; gap:16px; align-items:start; }
-  .pv-screen { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:16/9;
+  .pv-screen { position:relative; background:#000; border:1px solid var(--line); border-radius:10px; overflow:hidden; aspect-ratio:16/9;
     display:flex; align-items:center; justify-content:center; }
   .pv-screen img { width:100%; height:100%; object-fit:contain; display:block; cursor:crosshair; outline:none; }
   .pv-screen img:focus-visible { box-shadow:inset 0 0 0 2px var(--acc); }
   /* 全屏预览 */
   .pv-screen.fullscreen { position:fixed; inset:0; z-index:90; width:100vw; height:100vh;
-    aspect-ratio:auto; border-radius:0; background:#000; }
+    aspect-ratio:auto; border:0; border-radius:0; background:#000; }
   .pv-screen.fullscreen img { object-fit:contain; }
   .pv-fsbtn { position:absolute; right:10px; top:10px; z-index:3; padding:5px 11px; font-size:12px;
     background:rgba(0,0,0,.6); color:#fff; }

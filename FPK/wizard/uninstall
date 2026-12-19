@@ -7,10 +7,21 @@
         "helpText": "卸载会移除本应用及其服务、启动项与快捷方式，但不会卸载 chromium / weston 系统组件。程序列表、天气、最近使用等数据可以保留，方便日后重新安装时直接恢复。"
       },
       {
-        "type": "switch",
-        "field": "wizard_delete_data",
-        "label": "同时删除数据（关闭则保留，重装后可恢复）",
-        "initValue": "false"
+        "type": "radio",
+        "field": "wizard_data_action",
+        "label": "数据处理",
+        "helpText": "保留数据后重新安装可恢复程序列表、天气和最近使用；删除数据不可恢复。",
+        "initValue": "keep",
+        "options": [
+          {
+            "label": "保留数据（推荐，重装后可恢复）",
+            "value": "keep"
+          },
+          {
+            "label": "删除数据（不可恢复）",
+            "value": "delete"
+          }
+        ]
       }
     ]
   }
